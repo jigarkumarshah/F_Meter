@@ -177,17 +177,6 @@
             
                 <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate pr-2">Total CONSUMER_NO</span>
-                        <div class="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="zap" aria-hidden="true" class="lucide lucide-zap w-4 h-4"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"></path></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold tracking-tight truncate">1,973,566,914,151,696</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Sum across 42,565 rows</div>
-                </div>
-            
-                <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
                         <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate pr-2">Total CYCLE</span>
                         <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
                             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="activity" aria-hidden="true" class="lucide lucide-activity w-4 h-4"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>
@@ -2683,7 +2672,9 @@
 
         function renderDynamicKPIs(rows, headers) {
             const grid = document.getElementById('dynamic-kpi-grid');
+            const excludedKPICols = ['CONSUMER_NO'];
             const numericCols = headers.filter(h => {
+                if (excludedKPICols.includes(String(h).trim().toUpperCase())) return false;
                 const sample = rows.slice(0, 100);
                 const nums = sample.map(r => parseFloat(String(r[h] ?? '').replace(/,/g, ''))).filter(n => !isNaN(n));
                 return nums.length >= Math.max(1, Math.floor(sample.length * 0.5));
