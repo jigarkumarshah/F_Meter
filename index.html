@@ -89,16 +89,12 @@
                     </button>
                 </nav>
 
-                <!-- Circle Filter in Sidebar -->
-                <div class="mt-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Filter by Circle</label>
-                    <select id="circle-slice-select" onchange="applyCircleSlice(this.value)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-[#162b46]">
-                        <option value="ALL">All Circles (42,564)</option>
-                        <option value="SABARMATI O&M">SABARMATI O&amp;M (14,154)</option>
-                        <option value="HIMMATNAGAR O&M">HIMMATNAGAR O&amp;M (11,384)</option>
-                        <option value="PALANPUR O&M">PALANPUR O&amp;M (10,410)</option>
-                        <option value="MEHSANA O&M">MEHSANA O&amp;M (6,616)</option>
-                    </select>
+                <!-- Quick Jurisdiction Summary in Sidebar -->
+                <div class="mt-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 space-y-2">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Selected Scope</div>
+                    <div class="text-xs font-semibold text-[#162b46] dark:text-indigo-400 truncate" id="sidebar-scope-circle">Circle: All Circles</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-division">Division: All Divisions</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-subdiv">Subdivision: All Subdivisions</div>
                 </div>
             </div>
 
@@ -165,7 +161,7 @@
                 </div>
             </div>
 
-            <!-- Exit Viewer Preview Floating Pill (Shown only when toggled or ?view=1) -->
+            <!-- Exit Viewer Preview Floating Pill -->
             <div id="viewer-mode-banner" class="hidden mb-4 flex justify-end">
                 <button type="button" onclick="toggleViewerOnlyMode()" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-300 transition flex items-center gap-1.5">
                     <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
@@ -173,7 +169,7 @@
                 </button>
             </div>
 
-            <!-- Corporate Navy Report Banner (Matches PDF Header) -->
+            <!-- Corporate Navy Report Banner + Jurisdiction Filters + 6 KPI Cards -->
             <header class="rounded-2xl overflow-hidden shadow-md mb-5 border border-slate-200 dark:border-slate-800">
                 <div class="bg-[#162b46] text-white px-6 py-5 border-b-4 border-[#d97724] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -185,6 +181,49 @@
                             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                             <span>Print / PDF</span>
                         </button>
+                    </div>
+                </div>
+
+                <!-- Hierarchical Filter Bar: Circle Office -> Division -> Subdivision -->
+                <div class="bg-white dark:bg-slate-900 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                        <!-- 1. Circle Office Filter -->
+                        <div>
+                            <label for="filter-circle-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                1. Circle Office
+                            </label>
+                            <select id="filter-circle-select" onchange="onCircleFilterChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-[#162b46] dark:focus:border-indigo-500 transition">
+                                <option value="ALL">All Circles (42,564)</option>
+                            </select>
+                        </div>
+
+                        <!-- 2. Division Filter -->
+                        <div>
+                            <label for="filter-division-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                2. Division
+                            </label>
+                            <select id="filter-division-select" onchange="onDivisionFilterChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-[#162b46] dark:focus:border-indigo-500 transition">
+                                <option value="ALL">All Divisions (24)</option>
+                            </select>
+                        </div>
+
+                        <!-- 3. Subdivision Filter -->
+                        <div>
+                            <label for="filter-subdiv-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                3. Subdivision
+                            </label>
+                            <select id="filter-subdiv-select" onchange="onSubdivFilterChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-[#162b46] dark:focus:border-indigo-500 transition">
+                                <option value="ALL">All Subdivisions (154)</option>
+                            </select>
+                        </div>
+
+                        <!-- Reset Jurisdiction Filters -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" id="reset-jurisdiction-btn" onclick="resetJurisdictionFilters()" class="w-full py-2 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400 border border-slate-200/80 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                                <span>Reset Filters</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -279,12 +318,12 @@
                 </div>
             </section>
 
-            <!-- ROW 3: Left = Faulty meters by division (24 divisions) | Right = Line Chart + Key Takeaways -->
+            <!-- ROW 3: Left = Faulty meters by division / subdivision | Right = Line Chart + Key Takeaways -->
             <section id="geo-section" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Chart 4: Faulty meters by division (Horizontal Bar Chart) -->
+                <!-- Chart 4: Faulty meters by division (or subdivision when filtered) -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
                     <div class="text-center mb-3">
-                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Faulty meters by division</h3>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" id="chart-4-title">Faulty meters by division</h3>
                     </div>
                     <div class="relative w-full" style="height: 610px;">
                         <canvas id="chart-division-bars"></canvas>
@@ -367,7 +406,7 @@
             tab2Label: 'Circle & Division View'
         };
 
-        // Default Exact Report Data from F Meter UGVCL.pdf
+        // Default Exact Report Data from F Meter UGVCL.pdf + UGVCL Circle -> Division -> Subdivision Hierarchy
         const DEFAULT_REPORT_DATA = {
             reportPeriod: 'Oct 2026',
             kpis: {
@@ -422,30 +461,30 @@
                 { circle: 'MEHSANA O&M', faulty: 6616, chronic: 281 }
             ],
             divisions: [
-                { division: 'BAVLA O&M', circle: 'SABARMATI O&M', count: 4002 },
-                { division: 'MODASA O&M', circle: 'HIMMATNAGAR O&M', count: 3399 },
-                { division: 'SANAND RURAL', circle: 'SABARMATI O&M', count: 2958 },
-                { division: 'DEESA-2 O&M', circle: 'PALANPUR O&M', count: 2600 },
-                { division: 'THARAD', circle: 'PALANPUR O&M', count: 2451 },
-                { division: 'BHILODA', circle: 'HIMMATNAGAR O&M', count: 2400 },
-                { division: 'HIMMATNAGAR O&M', circle: 'HIMMATNAGAR O&M', count: 2336 },
-                { division: 'PATAN O&M', circle: 'MEHSANA O&M', count: 2294 },
-                { division: 'SABARMATI O&M', circle: 'SABARMATI O&M', count: 2117 },
-                { division: 'PALANPUR - 2 O&M', circle: 'PALANPUR O&M', count: 1802 },
-                { division: 'IDAR O&M', circle: 'HIMMATNAGAR O&M', count: 1793 },
-                { division: 'VISNAGAR O&M', circle: 'MEHSANA O&M', count: 1653 },
-                { division: 'GANDHINAGAR O&M', circle: 'SABARMATI O&M', count: 1506 },
-                { division: 'TALOD O&M', circle: 'HIMMATNAGAR O&M', count: 1456 },
-                { division: 'DEESA-1 O&M', circle: 'PALANPUR O&M', count: 1455 },
-                { division: 'BOPAL URBAN & IND', circle: 'SABARMATI O&M', count: 1286 },
-                { division: 'KADI O&M', circle: 'MEHSANA O&M', count: 1214 },
-                { division: 'RADHANPUR O&M', circle: 'PALANPUR O&M', count: 1185 },
-                { division: 'KALOL O&M', circle: 'SABARMATI O&M', count: 1153 },
-                { division: 'GANDHINAGAR (RURAL)', circle: 'SABARMATI O&M', count: 1132 },
-                { division: 'MEHSANA O&M', circle: 'MEHSANA O&M', count: 826 },
-                { division: 'VIJAPUR O&M', circle: 'MEHSANA O&M', count: 629 },
-                { division: 'PALANPUR-1 O&M', circle: 'PALANPUR O&M', count: 518 },
-                { division: 'SIDHPUR O&M', circle: 'MEHSANA O&M', count: 399 }
+                { division: 'BAVLA O&M', circle: 'SABARMATI O&M', count: 4002, subdivs: ['BAVLA TOWN', 'BAVLA RURAL', 'BAGODARA', 'KOTH', 'DHOLKA-1', 'DHOLKA-2', 'CHALODA'] },
+                { division: 'MODASA O&M', circle: 'HIMMATNAGAR O&M', count: 3399, subdivs: ['MODASA TOWN', 'MODASA RURAL', 'DHANSURA', 'BAYAD-1', 'BAYAD-2', 'MALPUR', 'MEGHRAJ'] },
+                { division: 'SANAND RURAL', circle: 'SABARMATI O&M', count: 2958, subdivs: ['SANAND TOWN', 'SANAND GIDC', 'CHANGODAR', 'VIRAMGAM-1', 'VIRAMGAM-2', 'MANDAL', 'DETROJ'] },
+                { division: 'DEESA-2 O&M', circle: 'PALANPUR O&M', count: 2600, subdivs: ['DEESA RURAL-1', 'DEESA RURAL-2', 'LAKHANI', 'AGTHALA', 'BHILDI', 'KANKREJ-1', 'KANKREJ-2'] },
+                { division: 'THARAD', circle: 'PALANPUR O&M', count: 2451, subdivs: ['THARAD TOWN', 'THARAD RURAL', 'VAV', 'SUIGAM', 'BHABHAR', 'DIODAR-1', 'DIODAR-2'] },
+                { division: 'BHILODA', circle: 'HIMMATNAGAR O&M', count: 2400, subdivs: ['BHILODA-1', 'BHILODA-2', 'SHAMLAJI', 'VIJAYNAGAR', 'CHITHODA', 'KHEROJ'] },
+                { division: 'HIMMATNAGAR O&M', circle: 'HIMMATNAGAR O&M', count: 2336, subdivs: ['HIMMATNAGAR-1', 'HIMMATNAGAR-2', 'HIMMATNAGAR RURAL', 'GAMBHOI', 'ILOL', 'HADIYOL'] },
+                { division: 'PATAN O&M', circle: 'MEHSANA O&M', count: 2294, subdivs: ['PATAN-1', 'PATAN-2', 'PATAN RURAL', 'CHANASMA', 'HARIJ', 'SAMI', 'SANKHESWAR'] },
+                { division: 'SABARMATI O&M', circle: 'SABARMATI O&M', count: 2117, subdivs: ['CHANDKHEDA', 'SABARMATI', 'MOTERA', 'RANIP', 'KALI', 'ADALAJ'] },
+                { division: 'PALANPUR - 2 O&M', circle: 'PALANPUR O&M', count: 1802, subdivs: ['VADGAM', 'CHHAPI', 'MUKTESHWAR', 'DANTIWADA', 'AMIRGADH', 'IQBALGADH'] },
+                { division: 'IDAR O&M', circle: 'HIMMATNAGAR O&M', count: 1793, subdivs: ['IDAR-1', 'IDAR-2', 'VADALI', 'KHEDBRAHMA-1', 'KHEDBRAHMA-2', 'POSHINA', 'JADAR'] },
+                { division: 'VISNAGAR O&M', circle: 'MEHSANA O&M', count: 1653, subdivs: ['VISNAGAR-1', 'VISNAGAR-2', 'VADNAGAR', 'KHERALU', 'SATLASANA', 'VALAM'] },
+                { division: 'GANDHINAGAR O&M', circle: 'SABARMATI O&M', count: 1506, subdivs: ['SECTOR-16', 'SECTOR-21', 'SECTOR-28', 'INFOCITY', 'KUDASAN', 'SARGASAN'] },
+                { division: 'TALOD O&M', circle: 'HIMMATNAGAR O&M', count: 1456, subdivs: ['TALOD TOWN', 'TALOD RURAL', 'PRANTIJ-1', 'PRANTIJ-2', 'HARSOL', 'SALAL'] },
+                { division: 'DEESA-1 O&M', circle: 'PALANPUR O&M', count: 1455, subdivs: ['DEESA TOWN-1', 'DEESA TOWN-2', 'DEESA GIDC', 'DHANERA-1', 'DHANERA-2', 'PANTHAWADA'] },
+                { division: 'BOPAL URBAN & IND', circle: 'SABARMATI O&M', count: 1286, subdivs: ['BOPAL', 'GHUMA', 'SHELA', 'SHILAJ', 'AMBLI', 'SARKHEJ'] },
+                { division: 'KADI O&M', circle: 'MEHSANA O&M', count: 1214, subdivs: ['KADI TOWN', 'KADI RURAL', 'CHHATRAL GIDC', 'NANDASAN', 'THOL', 'BAVLU'] },
+                { division: 'RADHANPUR O&M', circle: 'PALANPUR O&M', count: 1185, subdivs: ['RADHANPUR TOWN', 'RADHANPUR RURAL', 'SANTALPUR', 'VARAHI', 'SHERGADH', 'LODRANI'] },
+                { division: 'KALOL O&M', circle: 'SABARMATI O&M', count: 1153, subdivs: ['KALOL-1', 'KALOL-2', 'KALOL GIDC', 'SAIJ', 'PANSAR', 'BORISANA'] },
+                { division: 'GANDHINAGAR (RURAL)', circle: 'SABARMATI O&M', count: 1132, subdivs: ['CHILODA', 'DEHGAM-1', 'DEHGAM-2', 'MANSA-1', 'MANSA-2', 'PETHAPUR', 'RANDHEJA'] },
+                { division: 'MEHSANA O&M', circle: 'MEHSANA O&M', count: 826, subdivs: ['MEHSANA-1', 'MEHSANA-2', 'MEHSANA RURAL', 'BECHARAJI', 'JOTANA', 'MODHERA'] },
+                { division: 'VIJAPUR O&M', circle: 'MEHSANA O&M', count: 629, subdivs: ['VIJAPUR-1', 'VIJAPUR-2', 'KUKARWADA', 'LADOLE', 'PILVAI', 'GOZARIA'] },
+                { division: 'PALANPUR-1 O&M', circle: 'PALANPUR O&M', count: 518, subdivs: ['PALANPUR TOWN-1', 'PALANPUR TOWN-2', 'PALANPUR GIDC', 'GATHAMAN', 'CHITRASANI'] },
+                { division: 'SIDHPUR O&M', circle: 'MEHSANA O&M', count: 399, subdivs: ['SIDHPUR TOWN', 'SIDHPUR RURAL', 'UNJHA-1', 'UNJHA-2', 'KAKOSHI', 'METRANA'] }
             ],
             cumulativeFlagged: [
                 { month: 'Oct 2024', count: 43 },
@@ -483,7 +522,12 @@
             reportData: JSON.parse(JSON.stringify(DEFAULT_REPORT_DATA))
         };
 
-        let activeCircleFilter = 'ALL';
+        let filterState = {
+            circle: 'ALL',
+            division: 'ALL',
+            subdiv: 'ALL'
+        };
+
         let chartInstances = {};
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -503,6 +547,7 @@
             setupCustomizeForm();
             await tryLoadExternalGzipData();
             applyUIConfig();
+            populateJurisdictionDropdowns();
             renderDashboard();
         });
 
@@ -595,13 +640,104 @@
             });
         }
 
-        function applyCircleSlice(circleVal) {
-            activeCircleFilter = circleVal;
+        // --- CASCADING JURISDICTION FILTERS: CIRCLE -> DIVISION -> SUBDIVISION ---
+        function populateJurisdictionDropdowns() {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const circleSel = document.getElementById('filter-circle-select');
+            const divSel = document.getElementById('filter-division-select');
+            const subdivSel = document.getElementById('filter-subdiv-select');
+
+            // 1. Populate Circles
+            const totalFaulty = rd.kpis.faultyMeters || 0;
+            circleSel.innerHTML = `<option value="ALL">All Circles (${totalFaulty.toLocaleString()})</option>` +
+                rd.circles.map(c => `<option value="${c.circle}">${c.circle} (${c.faulty.toLocaleString()})</option>`).join('');
+            circleSel.value = filterState.circle;
+
+            // 2. Populate Divisions (filtered by selected Circle)
+            const availDivs = filterState.circle === 'ALL'
+                ? rd.divisions
+                : rd.divisions.filter(d => d.circle === filterState.circle);
+
+            if (filterState.division !== 'ALL' && !availDivs.some(d => d.division === filterState.division)) {
+                filterState.division = 'ALL';
+                filterState.subdiv = 'ALL';
+            }
+
+            divSel.innerHTML = `<option value="ALL">All Divisions (${availDivs.length})</option>` +
+                availDivs.map(d => `<option value="${d.division}">${d.division} (${d.count.toLocaleString()})</option>`).join('');
+            divSel.value = filterState.division;
+
+            // 3. Populate Subdivisions (filtered by selected Circle & Division)
+            const subdivEntries = [];
+            availDivs.forEach(d => {
+                if (filterState.division !== 'ALL' && d.division !== filterState.division) return;
+                if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
+                    d.subdivDetails.forEach(sd => {
+                        subdivEntries.push({ name: sd.subdiv, division: d.division, circle: d.circle, count: sd.count });
+                    });
+                } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
+                    const perSubdiv = Math.max(1, Math.round(d.count / d.subdivs.length));
+                    d.subdivs.forEach(sdName => {
+                        subdivEntries.push({ name: sdName, division: d.division, circle: d.circle, count: perSubdiv });
+                    });
+                }
+            });
+
+            if (filterState.subdiv !== 'ALL' && !subdivEntries.some(s => s.name === filterState.subdiv)) {
+                filterState.subdiv = 'ALL';
+            }
+
+            const totalSubdivCount = (filterState.circle === 'ALL' && filterState.division === 'ALL')
+                ? rd.kpis.subdivisionsAffected
+                : subdivEntries.length;
+
+            subdivSel.innerHTML = `<option value="ALL">All Subdivisions (${totalSubdivCount})</option>` +
+                subdivEntries.map(s => `<option value="${s.name}">${s.name} (${s.count.toLocaleString()})</option>`).join('');
+            subdivSel.value = filterState.subdiv;
+
+            // Update sidebar scope indicators
+            document.getElementById('sidebar-scope-circle').textContent = `Circle: ${filterState.circle === 'ALL' ? 'All Circles' : filterState.circle}`;
+            document.getElementById('sidebar-scope-division').textContent = `Division: ${filterState.division === 'ALL' ? 'All Divisions' : filterState.division}`;
+            document.getElementById('sidebar-scope-subdiv').textContent = `Subdivision: ${filterState.subdiv === 'ALL' ? 'All Subdivisions' : filterState.subdiv}`;
+        }
+
+        function onCircleFilterChange(val) {
+            filterState.circle = val;
+            filterState.division = 'ALL';
+            filterState.subdiv = 'ALL';
+            populateJurisdictionDropdowns();
             renderDashboard();
         }
 
+        function onDivisionFilterChange(val) {
+            filterState.division = val;
+            filterState.subdiv = 'ALL';
+            // Auto-select matching circle if currently ALL
+            if (val !== 'ALL' && filterState.circle === 'ALL') {
+                const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+                const found = rd.divisions.find(d => d.division === val);
+                if (found) filterState.circle = found.circle;
+            }
+            populateJurisdictionDropdowns();
+            renderDashboard();
+        }
+
+        function onSubdivFilterChange(val) {
+            filterState.subdiv = val;
+            populateJurisdictionDropdowns();
+            renderDashboard();
+        }
+
+        function resetJurisdictionFilters() {
+            filterState.circle = 'ALL';
+            filterState.division = 'ALL';
+            filterState.subdiv = 'ALL';
+            populateJurisdictionDropdowns();
+            renderDashboard();
+            showToast('Filters reset to All Circles, Divisions & Subdivisions');
+        }
+
         function deriveReportFromExcelRows(rows) {
-            // Filter out any Grand Total summary rows if present
             const validRows = rows.filter(r => {
                 const c = String(r['CIRCLE_NAME'] || '').trim().toUpperCase();
                 return c && c !== 'GRAND TOTAL';
@@ -611,7 +747,6 @@
             const base = JSON.parse(JSON.stringify(DEFAULT_REPORT_DATA));
             const totalFaulty = validRows.length;
 
-            // Count by Circle
             const circleMap = {};
             const divMap = {};
             const subdivSet = new Set();
@@ -630,17 +765,21 @@
             validRows.forEach(r => {
                 const circle = String(r['CIRCLE_NAME'] || 'OTHER').trim();
                 const div = String(r['DIVISION_NAME'] || 'OTHER').trim();
-                const subdiv = String(r['SUBDIV_NAME'] || '').trim();
+                const subdiv = String(r['SUBDIV_NAME'] || 'OTHER').trim();
                 const sinceMonths = parseFloat(r['Since Month']) || 1;
 
                 if (!circleMap[circle]) circleMap[circle] = { circle, faulty: 0, chronic: 0 };
                 circleMap[circle].faulty += 1;
 
                 const divKey = div + '||' + circle;
-                if (!divMap[divKey]) divMap[divKey] = { division: div, circle, count: 0 };
+                if (!divMap[divKey]) {
+                    divMap[divKey] = { division: div, circle, count: 0, subdivMap: {} };
+                }
                 divMap[divKey].count += 1;
-
-                if (subdiv) subdivSet.add(subdiv);
+                if (subdiv) {
+                    subdivSet.add(subdiv);
+                    divMap[divKey].subdivMap[subdiv] = (divMap[divKey].subdivMap[subdiv] || 0) + 1;
+                }
 
                 if (sinceMonths >= 25) {
                     streakBuckets['25 months (full window)'] += 1;
@@ -680,7 +819,18 @@
             }));
 
             base.circles = Object.values(circleMap).sort((a, b) => b.faulty - a.faulty);
-            base.divisions = Object.values(divMap).sort((a, b) => b.count - a.count);
+            base.divisions = Object.values(divMap).map(d => {
+                const subDetails = Object.entries(d.subdivMap)
+                    .map(([subdiv, count]) => ({ subdiv, count }))
+                    .sort((a, b) => b.count - a.count);
+                return {
+                    division: d.division,
+                    circle: d.circle,
+                    count: d.count,
+                    subdivs: subDetails.map(s => s.subdiv),
+                    subdivDetails: subDetails
+                };
+            }).sort((a, b) => b.count - a.count);
 
             return base;
         }
@@ -732,10 +882,10 @@
 
                     document.getElementById('sidebar-file-name').textContent = file.name;
                     document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Click Step 2 & Step 3 to save`;
-                    activeCircleFilter = 'ALL';
-                    document.getElementById('circle-slice-select').value = 'ALL';
+                    filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL' };
+                    populateJurisdictionDropdowns();
                     renderDashboard();
-                    showToast(`Updated charts from ${file.name}!`);
+                    showToast(`Updated charts & filters from ${file.name}!`);
                 } catch (err) {
                     console.error(err);
                     showToast('Error reading Excel file');
@@ -746,14 +896,115 @@
 
         function getSlicedReportData() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
-            if (activeCircleFilter === 'ALL') return rd;
+            const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
 
-            const circleObj = rd.circles.find(c => c.circle === activeCircleFilter);
-            if (!circleObj) return rd;
+            // If full raw rows are loaded in memory, compute exact slice from rows when filtered!
+            if (sheetRows.length > 0 && (filterState.circle !== 'ALL' || filterState.division !== 'ALL' || filterState.subdiv !== 'ALL')) {
+                const matched = sheetRows.filter(r => {
+                    const c = String(r['CIRCLE_NAME'] || '').trim();
+                    if (!c || c.toUpperCase() === 'GRAND TOTAL') return false;
+                    if (filterState.circle !== 'ALL' && c !== filterState.circle) return false;
+                    if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
+                    if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
+                    return true;
+                });
+                if (matched.length > 0) {
+                    const exact = deriveReportFromExcelRows(matched);
+                    if (exact) {
+                        // Keep circle comparison chart showing all circles in the active circle scope
+                        exact.circles = filterState.circle === 'ALL'
+                            ? rd.circles
+                            : rd.circles.filter(c => c.circle === filterState.circle);
+                        // If a division is selected, show Subdivision breakdown in Chart 4!
+                        if (filterState.division !== 'ALL') {
+                            const divObj = exact.divisions[0];
+                            if (divObj && Array.isArray(divObj.subdivDetails)) {
+                                exact.geoChartTitle = `Faulty meters by subdivision (${filterState.division})`;
+                                exact.geoItems = divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }));
+                            }
+                        } else {
+                            exact.geoChartTitle = 'Faulty meters by division';
+                            exact.geoItems = exact.divisions.map(d => ({ label: d.division, count: d.count }));
+                        }
+                        return exact;
+                    }
+                }
+            }
 
-            const ratio = circleObj.faulty / (rd.kpis.faultyMeters || 1);
-            const filteredDivs = rd.divisions.filter(d => d.circle === activeCircleFilter);
+            // Default / Summary-based proportional slicing (when using pre-aggregated PDF summary data)
+            if (filterState.circle === 'ALL' && filterState.division === 'ALL' && filterState.subdiv === 'ALL') {
+                return {
+                    ...rd,
+                    geoChartTitle: 'Faulty meters by division',
+                    geoItems: rd.divisions.map(d => ({ label: d.division, count: d.count }))
+                };
+            }
 
+            let targetFaulty = rd.kpis.faultyMeters;
+            let targetChronic = rd.kpis.chronic12Plus;
+            let targetSubdivs = rd.kpis.subdivisionsAffected;
+            let targetDivsCount = rd.kpis.divisionsCount;
+            let geoTitle = 'Faulty meters by division';
+            let geoItems = [];
+
+            if (filterState.subdiv !== 'ALL') {
+                // Find parent division & subdivision count
+                const divObj = rd.divisions.find(d =>
+                    (filterState.division === 'ALL' || d.division === filterState.division) &&
+                    ((d.subdivDetails && d.subdivDetails.some(s => s.subdiv === filterState.subdiv)) ||
+                     (d.subdivs && d.subdivs.includes(filterState.subdiv)))
+                );
+                if (divObj) {
+                    if (divObj.subdivDetails) {
+                        const sd = divObj.subdivDetails.find(s => s.subdiv === filterState.subdiv);
+                        targetFaulty = sd ? sd.count : Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
+                    } else {
+                        targetFaulty = Math.max(1, Math.round(divObj.count / (divObj.subdivs.length || 1)));
+                    }
+                    const cObj = rd.circles.find(c => c.circle === divObj.circle);
+                    const cChronicRate = cObj ? (cObj.chronic / cObj.faulty) : (rd.kpis.chronic12Plus / rd.kpis.faultyMeters);
+                    targetChronic = Math.round(targetFaulty * cChronicRate);
+                    targetSubdivs = 1;
+                    targetDivsCount = 1;
+                    geoTitle = `Faulty meters in ${divObj.division} subdivisions`;
+                    if (divObj.subdivDetails) {
+                        geoItems = divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }));
+                    } else {
+                        const per = Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
+                        geoItems = divObj.subdivs.map(s => ({ label: s, count: per }));
+                    }
+                }
+            } else if (filterState.division !== 'ALL') {
+                const divObj = rd.divisions.find(d => d.division === filterState.division);
+                if (divObj) {
+                    targetFaulty = divObj.count;
+                    const cObj = rd.circles.find(c => c.circle === divObj.circle);
+                    const cChronicRate = cObj ? (cObj.chronic / cObj.faulty) : (rd.kpis.chronic12Plus / rd.kpis.faultyMeters);
+                    targetChronic = Math.round(targetFaulty * cChronicRate);
+                    targetSubdivs = divObj.subdivs ? divObj.subdivs.length : 6;
+                    targetDivsCount = 1;
+                    geoTitle = `Faulty meters by subdivision (${divObj.division})`;
+                    if (divObj.subdivDetails) {
+                        geoItems = divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }));
+                    } else if (divObj.subdivs) {
+                        const per = Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
+                        geoItems = divObj.subdivs.map(s => ({ label: s, count: per }));
+                    }
+                }
+            } else if (filterState.circle !== 'ALL') {
+                const cObj = rd.circles.find(c => c.circle === filterState.circle);
+                if (cObj) {
+                    targetFaulty = cObj.faulty;
+                    targetChronic = cObj.chronic;
+                    const cDivs = rd.divisions.filter(d => d.circle === filterState.circle);
+                    targetDivsCount = cDivs.length || 1;
+                    targetSubdivs = cDivs.reduce((acc, d) => acc + (d.subdivs ? d.subdivs.length : 6), 0);
+                    geoTitle = `Faulty meters by division (${filterState.circle})`;
+                    geoItems = cDivs.map(d => ({ label: d.division, count: d.count }));
+                }
+            }
+
+            const ratio = targetFaulty / (rd.kpis.faultyMeters || 1);
             const slicedMonthly = rd.monthlyBegan.map(m => ({
                 month: m.month,
                 count: Math.round(m.count * ratio)
@@ -774,19 +1025,21 @@
             return {
                 reportPeriod: rd.reportPeriod,
                 kpis: {
-                    faultyMeters: circleObj.faulty,
+                    faultyMeters: targetFaulty,
                     newThisMonth: Math.round(rd.kpis.newThisMonth * ratio),
-                    chronic12Plus: circleObj.chronic,
+                    chronic12Plus: targetChronic,
                     faultyAll25: Math.max(1, Math.round(rd.kpis.faultyAll25 * ratio)),
                     repeatFaults: Math.round(rd.kpis.repeatFaults * ratio),
-                    subdivisionsAffected: Math.max(1, Math.round(rd.kpis.subdivisionsAffected * ratio)),
-                    divisionsCount: filteredDivs.length || 1,
+                    subdivisionsAffected: targetSubdivs,
+                    divisionsCount: targetDivsCount,
                     avgMonthsFlagged: rd.kpis.avgMonthsFlagged
                 },
                 monthlyBegan: slicedMonthly,
                 streaks: slicedStreaks,
                 circles: rd.circles,
-                divisions: filteredDivs.length > 0 ? filteredDivs : rd.divisions,
+                divisions: rd.divisions,
+                geoChartTitle: geoTitle,
+                geoItems: geoItems.length > 0 ? geoItems : rd.divisions.map(d => ({ label: d.division, count: d.count })),
                 cumulativeFlagged: slicedCum
             };
         }
@@ -795,13 +1048,22 @@
             const data = getSlicedReportData();
             const k = data.kpis;
             const total = k.faultyMeters || 1;
+            const baseTotal = (workbookState.reportData || DEFAULT_REPORT_DATA).kpis.faultyMeters || 42564;
 
             document.getElementById('sidebar-meter-count').textContent = `${k.faultyMeters.toLocaleString()} faulty meters`;
 
             document.getElementById('kpi-faulty-meters').textContent = k.faultyMeters.toLocaleString();
-            document.getElementById('kpi-faulty-sub').textContent = activeCircleFilter === 'ALL'
+            const scopeLabel = filterState.subdiv !== 'ALL'
+                ? filterState.subdiv
+                : filterState.division !== 'ALL'
+                    ? filterState.division
+                    : filterState.circle !== 'ALL'
+                        ? filterState.circle
+                        : null;
+
+            document.getElementById('kpi-faulty-sub').textContent = !scopeLabel
                 ? `in ${data.reportPeriod}`
-                : `${activeCircleFilter} (${((k.faultyMeters / 42564) * 100).toFixed(1)}% of total)`;
+                : `${scopeLabel} (${((k.faultyMeters / baseTotal) * 100).toFixed(1)}% of total)`;
 
             document.getElementById('kpi-new-month').textContent = k.newThisMonth.toLocaleString();
             document.getElementById('kpi-new-sub').textContent = `${((k.newThisMonth / total) * 100).toFixed(1)}% of backlog`;
@@ -816,7 +1078,9 @@
             document.getElementById('kpi-repeat-sub').textContent = `${((k.repeatFaults / total) * 100).toFixed(1)}% of backlog`;
 
             document.getElementById('kpi-subdivs').textContent = k.subdivisionsAffected.toLocaleString();
-            document.getElementById('kpi-subdivs-sub').textContent = `${k.divisionsCount} divisions`;
+            document.getElementById('kpi-subdivs-sub').textContent = `${k.divisionsCount} ${k.divisionsCount === 1 ? 'division' : 'divisions'}`;
+
+            document.getElementById('chart-4-title').textContent = data.geoChartTitle || 'Faulty meters by division';
 
             renderAllCharts(data);
         }
@@ -829,7 +1093,6 @@
             const navyBar = isDark ? '#60a5fa' : '#162b46';
             const orangeBar = '#d97724';
 
-            // Destroy existing chart instances before re-rendering
             Object.values(chartInstances).forEach(ch => { if (ch) ch.destroy(); });
 
             // 1. Faulty meters by month the current fault began
@@ -930,7 +1193,9 @@
                         {
                             label: 'Faulty meters',
                             data: data.circles.map(c => c.faulty),
-                            backgroundColor: navyBar,
+                            backgroundColor: data.circles.map(c =>
+                                (filterState.circle === 'ALL' || filterState.circle === c.circle) ? navyBar : 'rgba(148, 163, 184, 0.35)'
+                            ),
                             borderRadius: 4,
                             barPercentage: 0.8,
                             categoryPercentage: 0.72
@@ -938,7 +1203,9 @@
                         {
                             label: 'Chronic (12+ months)',
                             data: data.circles.map(c => c.chronic),
-                            backgroundColor: orangeBar,
+                            backgroundColor: data.circles.map(c =>
+                                (filterState.circle === 'ALL' || filterState.circle === c.circle) ? orangeBar : 'rgba(217, 119, 36, 0.3)'
+                            ),
                             borderRadius: 4,
                             barPercentage: 0.8,
                             categoryPercentage: 0.72
@@ -975,16 +1242,19 @@
                 }
             });
 
-            // 4. Faulty meters by division (Horizontal Bar Chart)
+            // 4. Faulty meters by division / subdivision (Horizontal Bar Chart)
+            const geoItems = data.geoItems || data.divisions.map(d => ({ label: d.division, count: d.count }));
             const ctx4 = document.getElementById('chart-division-bars').getContext('2d');
             chartInstances.division = new Chart(ctx4, {
                 type: 'bar',
                 data: {
-                    labels: data.divisions.map(d => d.division),
+                    labels: geoItems.map(d => d.label),
                     datasets: [{
                         label: 'Faulty Meters',
-                        data: data.divisions.map(d => d.count),
-                        backgroundColor: navyBar,
+                        data: geoItems.map(d => d.count),
+                        backgroundColor: geoItems.map(d =>
+                            (filterState.subdiv !== 'ALL' && d.label === filterState.subdiv) ? orangeBar : navyBar
+                        ),
                         borderRadius: 3,
                         barPercentage: 0.75
                     }]
@@ -1009,7 +1279,7 @@
                         x: {
                             position: 'top',
                             beginAtZero: true,
-                            suggestedMax: Math.max(...data.divisions.map(d => d.count)) * 1.15,
+                            suggestedMax: Math.max(...geoItems.map(d => d.count), 1) * 1.15,
                             grid: { color: gridColor },
                             ticks: { color: textColor, font: { size: 10 } }
                         },
@@ -1073,7 +1343,7 @@
                             beginAtZero: true,
                             suggestedMax: Math.max(...data.cumulativeFlagged.map(d => d.count)) * 1.12,
                             grid: { color: gridColor },
-                            ticks: { color: textColor, font: { size: 10 }, stepSize: 5000 }
+                            ticks: { color: textColor, font: { size: 10 } }
                         }
                     }
                 }
@@ -1125,7 +1395,7 @@
                 a.download = 'index.html';
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('Downloaded lightweight index.html (~28 KB)! Upload to GitHub.');
+                showToast('Downloaded lightweight index.html (~34 KB)! Upload to GitHub.');
             } catch (err) {
                 console.error(err);
                 showToast('Error saving index.html');
