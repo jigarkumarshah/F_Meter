@@ -1,14 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" class=""><head>
+<html lang="en" class="">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>F Meter 10.12.2026 — Corporate Energy &amp; Load Dashboard</title>
+    <title>Faulty Meter Insights — UGVCL Executive Dashboard</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js + DataLabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <!-- SheetJS for .xls / .xlsx / .csv parsing -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <!-- Pako for high-speed GZIP compression & decompression -->
@@ -22,6 +26,11 @@
                         sans: ['Inter', 'sans-serif'],
                     },
                     colors: {
+                        navy: {
+                            800: '#1e3a5f',
+                            900: '#162b46',
+                            950: '#0d1b2a',
+                        },
                         slate: {
                             850: '#151e32',
                             950: '#0a0f1c',
@@ -32,7 +41,8 @@
         }
     </script>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300"><script id="custom-ui-script">window.__CUSTOM_UI_CONFIG__ = {"title":"F Meter UGVCL","subtitle":"10.12.2026 Sheet","tab1Label":"Data Sheet View","tab2Label":"Charts & Visuals","defaultTab":"analytics","chartGroupCol":"CIRCLE_NAME","chartMetricCol":"Since Month","chartStyle":"bars"};</script>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300">
+<script id="custom-ui-script">window.__CUSTOM_UI_CONFIG__ = {"title":"Faulty Meter Insights - One-Page Summary","subtitle":"Consumers with a faulty meter in Oct 2026 | History Oct 2024 to Oct 2026 | Source: F Meter sheet","tab1Label":"Executive Summary","tab2Label":"Circle & Division View"};</script>
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -41,39 +51,59 @@
     <div class="min-h-screen flex flex-col md:flex-row">
 
         <!-- Sidebar Navigation -->
-        <aside class="w-full md:w-64 bg-white dark:bg-slate-900 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-4 md:p-6 shrink-0">
+        <aside id="app-sidebar" class="w-full md:w-64 bg-white dark:bg-slate-900 border-b md:border-b-0 md:border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between p-4 md:p-6 shrink-0">
             <div>
                 <div class="flex items-center justify-between mb-6 md:mb-8">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="gauge" aria-hidden="true" class="lucide lucide-gauge w-5 h-5"><path d="m12 14 4-4"></path><path d="M3.34 19a10 10 0 1 1 17.32 0"></path></svg>
+                        <div class="w-10 h-10 rounded-xl bg-[#162b46] flex items-center justify-center text-white shadow-lg">
+                            <i data-lucide="gauge" class="w-5 h-5 text-amber-400"></i>
                         </div>
                         <div>
                             <h1 class="font-bold text-lg tracking-tight leading-none">F-Meter Hub</h1>
-                            <span id="sidebar-subtitle" class="text-xs text-slate-500 dark:text-slate-400">10.12.2026 Sheet</span>
+                            <span class="text-xs text-slate-500 dark:text-slate-400">UGVCL Analytics</span>
                         </div>
                     </div>
                     <button id="theme-toggle" aria-label="Toggle Theme" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sun" aria-hidden="true" class="lucide lucide-sun w-5 h-5 hidden dark:block"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="moon" aria-hidden="true" class="lucide lucide-moon w-5 h-5 block dark:hidden"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg>
+                        <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
                     </button>
                 </div>
 
                 <!-- Navigation Links -->
                 <nav class="flex md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0">
-                    <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap transition bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-3" aria-hidden="true" class="lucide lucide-bar-chart-3 w-4 h-4"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
-                        <span id="nav-analytics-label">Charts &amp; Visuals</span>
+                    <button type="button" onclick="scrollToSection('kpi-section')" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap bg-[#162b46]/10 dark:bg-indigo-500/10 text-[#162b46] dark:text-indigo-400 transition">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                        <span id="nav-tab1-label">Executive Summary</span>
                     </button>
-                    <button onclick="openCustomizeModal()" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sliders-horizontal" aria-hidden="true" class="lucide lucide-sliders-horizontal w-4 h-4"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>
-                        <span>Edit Views &amp; Menu</span>
+                    <button type="button" onclick="scrollToSection('trends-section')" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>Ageing &amp; Streak Trends</span>
+                    </button>
+                    <button type="button" onclick="scrollToSection('geo-section')" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        <span id="nav-tab2-label">Circle &amp; Division View</span>
+                    </button>
+                    <button type="button" onclick="openCustomizeModal()" class="editor-control flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        <span>Edit Titles &amp; Menu</span>
                     </button>
                 </nav>
+
+                <!-- Circle Filter in Sidebar -->
+                <div class="mt-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Filter by Circle</label>
+                    <select id="circle-slice-select" onchange="applyCircleSlice(this.value)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold outline-none focus:border-[#162b46]">
+                        <option value="ALL">All Circles (42,564)</option>
+                        <option value="SABARMATI O&M">SABARMATI O&amp;M (14,154)</option>
+                        <option value="HIMMATNAGAR O&M">HIMMATNAGAR O&amp;M (11,384)</option>
+                        <option value="PALANPUR O&M">PALANPUR O&amp;M (10,410)</option>
+                        <option value="MEHSANA O&M">MEHSANA O&amp;M (6,616)</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Sidebar Status & Export Card -->
-            <div class="hidden md:block mt-8 p-4 rounded-2xl bg-slate-100 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
+            <div class="editor-control hidden md:block mt-8 p-4 rounded-2xl bg-slate-100 dark:bg-slate-850 border border-slate-200/60 dark:border-slate-800">
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Workbook</span>
                     <span class="flex h-2.5 w-2.5 relative">
@@ -81,18 +111,18 @@
                         <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                     </span>
                 </div>
-                <p class="text-sm font-medium truncate" id="sidebar-file-name">F Meter 10.12.2026.xlsx</p>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="sidebar-meter-count">42,565 rows</p>
-                <button onclick="document.getElementById('excel-upload-input').click()" class="mt-3 w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-spreadsheet" aria-hidden="true" class="lucide lucide-file-spreadsheet w-3.5 h-3.5"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M8 13h2"></path><path d="M14 13h2"></path><path d="M8 17h2"></path><path d="M14 17h2"></path></svg>
+                <p class="text-sm font-medium truncate" id="sidebar-file-name">F Meter UGVCL (Oct 2026)</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="sidebar-meter-count">42,564 faulty meters</p>
+                <button type="button" onclick="document.getElementById('excel-upload-input').click()" class="mt-3 w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                     <span>1. Import Excel</span>
                 </button>
-                <button onclick="downloadCompressedDataOnly()" class="mt-2 w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="archive" aria-hidden="true" class="lucide lucide-archive w-3.5 h-3.5"><rect width="20" height="5" x="2" y="3" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg>
+                <button type="button" onclick="downloadCompressedDataOnly()" class="mt-2 w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+                    <i data-lucide="archive" class="w-3.5 h-3.5"></i>
                     <span>2. Save data.json.gz</span>
                 </button>
-                <button onclick="downloadLightweightIndexHTML()" class="mt-2 w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-code-2" aria-hidden="true" class="lucide lucide-file-code-2 w-3.5 h-3.5"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m5 16-3 3 3 3"></path><path d="m9 22 3-3-3-3"></path></svg>
+                <button type="button" onclick="downloadLightweightIndexHTML()" class="mt-2 w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition shadow-sm">
+                    <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i>
                     <span>3. Save index.html</span>
                 </button>
             </div>
@@ -105,254 +135,199 @@
         <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
 
             <!-- Top Action Bar -->
-            <div class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-emerald-600/15 via-indigo-600/15 to-violet-600/15 border border-emerald-500/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
+            <div id="top-editor-bar" class="editor-control mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-600/15 via-indigo-600/15 to-violet-600/15 border border-emerald-500/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-md">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="zap" aria-hidden="true" class="lucide lucide-zap w-5 h-5"><path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"></path></svg>
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-md">
+                        <i data-lucide="zap" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Large File GitHub Mode (Under 25MB Limit)</h3>
-                        <p class="text-xs text-slate-600 dark:text-slate-300" id="data-source-status">Loaded F Meter 10.12.2026.xlsx — Now click Step 2 &amp; Step 3</p>
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">GitHub Sync &amp; View Mode</h3>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300" id="data-source-status">Loaded F Meter One-Page Summary (Oct 2024 – Oct 2026)</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-                    <button type="button" onclick="document.getElementById('excel-upload-input').click()" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="upload" aria-hidden="true" class="lucide lucide-upload w-4 h-4"><path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg>
+                    <button type="button" onclick="document.getElementById('excel-upload-input').click()" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                         <span>1. Import Excel</span>
                     </button>
-                    <button type="button" onclick="downloadCompressedDataOnly()" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="archive" aria-hidden="true" class="lucide lucide-archive w-4 h-4"><rect width="20" height="5" x="2" y="3" rx="1"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg>
+                    <button type="button" onclick="downloadCompressedDataOnly()" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i>
                         <span>2. Save data.json.gz</span>
                     </button>
-                    <button type="button" onclick="downloadLightweightIndexHTML()" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-code-2" aria-hidden="true" class="lucide lucide-file-code-2 w-4 h-4"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m5 16-3 3 3 3"></path><path d="m9 22 3-3-3-3"></path></svg>
+                    <button type="button" onclick="downloadLightweightIndexHTML()" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+                        <i data-lucide="file-code-2" class="w-3.5 h-3.5"></i>
                         <span>3. Save index.html</span>
                     </button>
-                    <button type="button" onclick="openCustomizeModal()" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition cursor-pointer">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sliders-horizontal" aria-hidden="true" class="lucide lucide-sliders-horizontal w-4 h-4"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>
-                        <span>Edit Views &amp; Menu</span>
+                    <button type="button" onclick="toggleViewerOnlyMode()" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition cursor-pointer">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        <span>Viewer Mode</span>
                     </button>
                 </div>
             </div>
 
-            <!-- Header -->
-            <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-                <div>
-                    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-500 mb-2">
-                        <span>UGVCL / FEEDER LOG</span>
-                        <span>•</span>
-                        <span id="header-sheet-badge">Sheet1</span>
+            <!-- Exit Viewer Preview Floating Pill (Shown only when toggled or ?view=1) -->
+            <div id="viewer-mode-banner" class="hidden mb-4 flex justify-end">
+                <button type="button" onclick="toggleViewerOnlyMode()" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-300 transition flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Show Editor Controls</span>
+                </button>
+            </div>
+
+            <!-- Corporate Navy Report Banner (Matches PDF Header) -->
+            <header class="rounded-2xl overflow-hidden shadow-md mb-5 border border-slate-200 dark:border-slate-800">
+                <div class="bg-[#162b46] text-white px-6 py-5 border-b-4 border-[#d97724] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight" id="header-main-title">Faulty Meter Insights - One-Page Summary</h2>
+                        <p class="text-xs sm:text-sm text-slate-300 mt-1" id="header-subtitle">Consumers with a faulty meter in Oct 2026 &nbsp;|&nbsp; History Oct 2024 to Oct 2026 &nbsp;|&nbsp; Source: F Meter sheet</p>
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" id="header-main-title">F Meter UGVCL</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Interactive spreadsheet viewer with GZIP compression for fast mobile loading</p>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                            <span>Print / PDF</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-3">
-                    <button type="button" onclick="exportCSV()" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold flex items-center gap-1.5 shadow-sm hover:border-indigo-500 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download w-4 h-4 text-indigo-500"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
-                        <span>Export CSV</span>
-                    </button>
-                </div>
+                <!-- 6 KPI Cards Grid (Exact Layout from PDF: 4 Top + 2 Bottom) -->
+                <section id="kpi-section" class="bg-white dark:bg-slate-900">
+                    <!-- Row 1: 4 Cards -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800 border-b border-slate-200 dark:border-slate-800">
+                        <!-- KPI 1: FAULTY METERS -->
+                        <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">FAULTY METERS</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5" id="kpi-faulty-meters">42,564</div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="kpi-faulty-sub">in Oct 2026</span>
+                        </div>
+                        <!-- KPI 2: NEW THIS MONTH -->
+                        <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">NEW THIS MONTH</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5" id="kpi-new-month">10,771</div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="kpi-new-sub">25.3% of backlog</span>
+                        </div>
+                        <!-- KPI 3: CHRONIC (12+ MONTHS) -->
+                        <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">CHRONIC (12+ MONTHS)</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5" id="kpi-chronic">2,070</div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="kpi-chronic-sub">4.9% of backlog</span>
+                        </div>
+                        <!-- KPI 4: FAULTY ALL 25 MONTHS -->
+                        <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">FAULTY ALL 25 MONTHS</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5" id="kpi-all25">43</div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="kpi-all25-sub">all 25 months</span>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: 2 Wide Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 border-t-4 border-[#162b46]">
+                        <!-- KPI 5: REPEAT-FAULT METERS -->
+                        <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">REPEAT-FAULT METERS</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5" id="kpi-repeat">6,652</div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="kpi-repeat-sub">15.6% of backlog</span>
+                        </div>
+                        <!-- KPI 6: SUBDIVISIONS AFFECTED -->
+                        <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">SUBDIVISIONS AFFECTED</span>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5" id="kpi-subdivs">154</div>
+                            <span class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="kpi-subdivs-sub">24 divisions</span>
+                        </div>
+                    </div>
+                </section>
             </header>
 
-            <!-- Multi-Sheet Tabs -->
-            <div id="workbook-tabs-bar" class="hidden flex items-center gap-2 overflow-x-auto mb-6 pb-1"></div>
-
-            <!-- KPI Cards -->
-            <section id="dynamic-kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
-                <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate pr-2">Total Records</span>
-                        <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="table-2" aria-hidden="true" class="lucide lucide-table-2 w-4 h-4"><path d="M3 9h18"></path><path d="M9 3v18"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold tracking-tight truncate">42,565</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Sheet: Sheet1</div>
+            <!-- CHART 1: Full-Width Bar Chart — Faulty meters by month the current fault began -->
+            <section id="trends-section" class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 mb-6">
+                <div class="text-center mb-4">
+                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Faulty meters by month the current fault began</h3>
                 </div>
-            
-                <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate pr-2">Total CYCLE</span>
-                        <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="activity" aria-hidden="true" class="lucide lucide-activity w-4 h-4"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold tracking-tight truncate">128,187</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Sum across 42,565 rows</div>
-                </div>
-            
-                <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate pr-2">Total CONTRACT_LOAD</span>
-                        <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-2" aria-hidden="true" class="lucide lucide-bar-chart-2 w-4 h-4"><path d="M5 21v-6"></path><path d="M12 21V3"></path><path d="M19 21V9"></path></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold tracking-tight truncate">242,512.5</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">Sum across 42,565 rows</div>
+                <div class="relative w-full" style="height: 290px;">
+                    <canvas id="chart-monthly-began"></canvas>
                 </div>
             </section>
 
-            <!-- TAB 2: CHARTS -->
-            <div id="view-analytics" class="space-y-6">
-                <!-- Interactive Chart Controls Bar -->
-                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-3">
-                        <div>
-                            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Group By (Category)</label>
-                            <select id="chart-group-select" onchange="updateChartSelections()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-transparent focus:border-indigo-500"><option value="CIRCLE_NAME">CIRCLE_NAME</option><option value="DIVISION_NAME">DIVISION_NAME</option><option value="SUBDIV_NAME">SUBDIV_NAME</option><option value="CONSUMER_NAME">CONSUMER_NAME</option><option value="TARRIF">TARRIF</option></select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Value Column (Metric)</label>
-                            <select id="chart-metric-select" onchange="updateChartSelections()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-transparent focus:border-indigo-500"><option value="CONSUMER_NO">CONSUMER_NO</option><option value="CYCLE">CYCLE</option><option value="CONTRACT_LOAD">CONTRACT_LOAD</option><option value="Since Month">Since Month</option></select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-semibold uppercase text-slate-400 mb-1">Visual Style</label>
-                            <select id="chart-style-select" onchange="updateChartSelections()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold outline-none border border-transparent focus:border-indigo-500">
-                                <option value="bars">Horizontal Progress Bars</option>
-                                <option value="columns">Vertical Column Chart</option>
-                                <option value="cards">KPI Summary Grid</option>
-                            </select>
-                        </div>
+            <!-- ROW 2 CHARTS: Left = Meters by streak length | Right = Faulty vs chronic meters by circle -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- Chart 2: Meters by streak length (orange = 12+ months) -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+                    <div class="text-center mb-4">
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Meters by streak length (orange = 12+ months)</h3>
                     </div>
-                    <span class="text-xs text-slate-400">Change dropdowns anytime to inspect different columns</span>
+                    <div class="relative w-full" style="height: 270px;">
+                        <canvas id="chart-streak-length"></canvas>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800">
-                        <h3 class="font-semibold text-base mb-1" id="chart-1-title">Since Month by CIRCLE_NAME</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Grouped totals from your active sheet</p>
-                        <div id="zone-bars-container" class="space-y-5">
-                        <div>
-                            <div class="flex justify-between text-xs font-semibold mb-1.5">
-                                <span class="truncate pr-2">HIMMATNAGAR O&amp;M</span>
-                                <span class="text-slate-500 dark:text-slate-400 shrink-0">55,279 (32%)</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full" style="width: 32%"></div>
-                            </div>
-                        </div>
-                    
-                        <div>
-                            <div class="flex justify-between text-xs font-semibold mb-1.5">
-                                <span class="truncate pr-2">SABARMATI O&amp;M</span>
-                                <span class="text-slate-500 dark:text-slate-400 shrink-0">52,768 (31%)</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full" style="width: 31%"></div>
-                            </div>
-                        </div>
-                    
-                        <div>
-                            <div class="flex justify-between text-xs font-semibold mb-1.5">
-                                <span class="truncate pr-2">PALANPUR O&amp;M</span>
-                                <span class="text-slate-500 dark:text-slate-400 shrink-0">39,406 (23%)</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full" style="width: 23%"></div>
-                            </div>
-                        </div>
-                    
-                        <div>
-                            <div class="flex justify-between text-xs font-semibold mb-1.5">
-                                <span class="truncate pr-2">MEHSANA O&amp;M</span>
-                                <span class="text-slate-500 dark:text-slate-400 shrink-0">25,340 (15%)</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full" style="width: 15%"></div>
-                            </div>
-                        </div>
-                    
-                        <div>
-                            <div class="flex justify-between text-xs font-semibold mb-1.5">
-                                <span class="truncate pr-2">Grand Total</span>
-                                <span class="text-slate-500 dark:text-slate-400 shrink-0">0 (2%)</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full" style="width: 2%"></div>
-                            </div>
+                <!-- Chart 3: Faulty vs chronic meters by circle -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+                    <div class="text-center mb-2">
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Faulty vs chronic meters by circle</h3>
+                        <div class="inline-flex items-center gap-4 mt-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-sm bg-[#162b46] inline-block"></span>
+                                <span>Faulty meters</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-3 h-3 rounded-sm bg-[#d97724] inline-block"></span>
+                                <span>Chronic (12+ months)</span>
+                            </span>
                         </div>
                     </div>
+                    <div class="relative w-full" style="height: 255px;">
+                        <canvas id="chart-circle-comparison"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROW 3: Left = Faulty meters by division (24 divisions) | Right = Line Chart + Key Takeaways -->
+            <section id="geo-section" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Chart 4: Faulty meters by division (Horizontal Bar Chart) -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+                    <div class="text-center mb-3">
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Faulty meters by division</h3>
+                    </div>
+                    <div class="relative w-full" style="height: 610px;">
+                        <canvas id="chart-division-bars"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right Column: Chart 5 (Line Chart) + Key Takeaways Box -->
+                <div class="flex flex-col gap-6">
+                    <!-- Chart 5: Today's faulty meters already flagged in each month -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+                        <div class="text-center mb-4">
+                            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Today's faulty meters already flagged in each month</h3>
+                        </div>
+                        <div class="relative w-full" style="height: 270px;">
+                            <canvas id="chart-cumulative-flagged"></canvas>
+                        </div>
                     </div>
 
-                    <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800">
-                        <h3 class="font-semibold text-base mb-1" id="chart-2-title">Top Entries by Since Month</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-6">Highest values in the active sheet</p>
-                        <div id="top-feeders-container" class="space-y-4">
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold mb-1">
-                            <span class="truncate pr-2">HIMMATNAGAR O&amp;M</span>
-                            <span class="text-cyan-500 font-mono shrink-0">25</span>
+                    <!-- Key Takeaways Box (Matches PDF Bottom-Right Card) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-sm border border-slate-200 dark:border-slate-800 flex-1 flex flex-col">
+                        <div class="bg-[#dbe6f2] dark:bg-slate-800 px-5 py-3 border-b border-slate-200 dark:border-slate-700">
+                            <h3 class="text-sm sm:text-base font-bold text-[#162b46] dark:text-white">Key takeaways</h3>
                         </div>
-                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-cyan-500 rounded-full" style="width: 100%"></div>
-                        </div>
-                    </div>
-                
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold mb-1">
-                            <span class="truncate pr-2">HIMMATNAGAR O&amp;M</span>
-                            <span class="text-cyan-500 font-mono shrink-0">25</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-cyan-500 rounded-full" style="width: 100%"></div>
-                        </div>
-                    </div>
-                
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold mb-1">
-                            <span class="truncate pr-2">HIMMATNAGAR O&amp;M</span>
-                            <span class="text-cyan-500 font-mono shrink-0">25</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-cyan-500 rounded-full" style="width: 100%"></div>
-                        </div>
-                    </div>
-                
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold mb-1">
-                            <span class="truncate pr-2">HIMMATNAGAR O&amp;M</span>
-                            <span class="text-cyan-500 font-mono shrink-0">25</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-cyan-500 rounded-full" style="width: 100%"></div>
-                        </div>
-                    </div>
-                
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold mb-1">
-                            <span class="truncate pr-2">HIMMATNAGAR O&amp;M</span>
-                            <span class="text-cyan-500 font-mono shrink-0">25</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-cyan-500 rounded-full" style="width: 100%"></div>
-                        </div>
-                    </div>
-                
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold mb-1">
-                            <span class="truncate pr-2">HIMMATNAGAR O&amp;M</span>
-                            <span class="text-cyan-500 font-mono shrink-0">25</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-cyan-500 rounded-full" style="width: 100%"></div>
+                        <div id="key-takeaways-body" class="p-5 space-y-3.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                            <p><strong class="text-slate-900 dark:text-white">Backlog:</strong> 42,564 meters are faulty in Oct 2026; 4.9% (2,070) have been faulty for 12+ months and 43 for the entire 25-month window.</p>
+                            <p><strong class="text-slate-900 dark:text-white">Inflow and ageing:</strong> 10,771 meters (25.3%) turned faulty only this month, 60.5% within the last 3 months, while 23.8% have been faulty for 6+ months.</p>
+                            <p><strong class="text-slate-900 dark:text-white">Circles:</strong> SABARMATI O&amp;M carries the largest backlog (33.3% of faulty meters); HIMMATNAGAR O&amp;M has the highest chronic share (9.0% faulty 12+ months).</p>
+                            <p><strong class="text-slate-900 dark:text-white">Repeat faults:</strong> 6,652 meters (15.6%) were faulty earlier, cleared and failed again; the average faulty meter was flagged in 4.7 of 25 months.</p>
                         </div>
                     </div>
                 </div>
-                    </div>
-                </div>
-            </div>
+            </section>
+
         </main>
     </div>
 
-    <!-- Customize Views & Sidebar Modal -->
+    <!-- Customize Titles & Menu Modal -->
     <div id="customize-modal" class="fixed inset-0 z-50 items-center justify-center bg-black/60 backdrop-blur-sm p-4 hidden">
         <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="font-bold text-lg">Edit Sidebar Menu &amp; Dashboard</h3>
-                <button onclick="closeCustomizeModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+                <h3 class="font-bold text-lg">Edit Dashboard Header &amp; Menu</h3>
+                <button type="button" onclick="closeCustomizeModal()" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <form id="customize-form" class="space-y-4">
@@ -361,61 +336,197 @@
                     <input type="text" id="cfg-title" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Sidebar Subtitle</label>
+                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Header Subtitle</label>
                     <input type="text" id="cfg-subtitle" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Charts Menu Tab Name</label>
-                    <input type="text" id="cfg-tab2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Menu Item 1</label>
+                        <input type="text" id="cfg-tab1" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Menu Item 2</label>
+                        <input type="text" id="cfg-tab2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
+                    </div>
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="closeCustomizeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md">Apply Changes</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#162b46] hover:opacity-90 text-white shadow-md">Apply Changes</button>
                 </div>
             </form>
         </div>
     </div>
 
     <script>
+        Chart.register(ChartDataLabels);
+
         let uiConfig = window.__CUSTOM_UI_CONFIG__ || {
-            title: 'F Meter 10.12.2026',
-            subtitle: '10.12.2026 Sheet',
-            tab1Label: 'Data Sheet View',
-            tab2Label: 'Charts & Visuals',
-            defaultTab: 'analytics',
-            chartGroupCol: '',
-            chartMetricCol: '',
-            chartStyle: 'bars'
+            title: 'Faulty Meter Insights - One-Page Summary',
+            subtitle: 'Consumers with a faulty meter in Oct 2026 | History Oct 2024 to Oct 2026 | Source: F Meter sheet',
+            tab1Label: 'Executive Summary',
+            tab2Label: 'Circle & Division View'
+        };
+
+        // Default Exact Report Data from F Meter UGVCL.pdf
+        const DEFAULT_REPORT_DATA = {
+            reportPeriod: 'Oct 2026',
+            kpis: {
+                faultyMeters: 42564,
+                newThisMonth: 10771,
+                chronic12Plus: 2070,
+                faultyAll25: 43,
+                repeatFaults: 6652,
+                subdivisionsAffected: 154,
+                divisionsCount: 24,
+                avgMonthsFlagged: 4.7
+            },
+            monthlyBegan: [
+                { month: 'Oct 2024', count: 43 },
+                { month: 'Nov 2024', count: 40 },
+                { month: 'Dec 2024', count: 38 },
+                { month: 'Jan 2025', count: 99 },
+                { month: 'Feb 2025', count: 38 },
+                { month: 'Mar 2025', count: 40 },
+                { month: 'Apr 2025', count: 48 },
+                { month: 'May 2025', count: 109 },
+                { month: 'Jun 2025', count: 129 },
+                { month: 'Jul 2025', count: 163 },
+                { month: 'Aug 2025', count: 226 },
+                { month: 'Sep 2025', count: 262 },
+                { month: 'Oct 2025', count: 355 },
+                { month: 'Nov 2025', count: 480 },
+                { month: 'Dec 2025', count: 861 },
+                { month: 'Jan 2026', count: 1725 },
+                { month: 'Feb 2026', count: 1000 },
+                { month: 'Mar 2026', count: 1153 },
+                { month: 'Apr 2026', count: 1074 },
+                { month: 'May 2026', count: 2237 },
+                { month: 'Jun 2026', count: 1959 },
+                { month: 'Jul 2026', count: 4743 },
+                { month: 'Aug 2026', count: 5635 },
+                { month: 'Sep 2026', count: 9336 },
+                { month: 'Oct 2026', count: 10771 }
+            ],
+            streaks: [
+                { label: '1 month (new)', count: 10771, isChronic: false },
+                { label: '2–3 months', count: 14971, isChronic: false },
+                { label: '4–6 months', count: 8939, isChronic: false },
+                { label: '7–11 months', count: 5813, isChronic: false },
+                { label: '12–24 months', count: 2027, isChronic: true },
+                { label: '25 months (full window)', count: 43, isChronic: true }
+            ],
+            circles: [
+                { circle: 'SABARMATI O&M', faulty: 14154, chronic: 441 },
+                { circle: 'HIMMATNAGAR O&M', faulty: 11384, chronic: 1030 },
+                { circle: 'PALANPUR O&M', faulty: 10410, chronic: 318 },
+                { circle: 'MEHSANA O&M', faulty: 6616, chronic: 281 }
+            ],
+            divisions: [
+                { division: 'BAVLA O&M', circle: 'SABARMATI O&M', count: 4002 },
+                { division: 'MODASA O&M', circle: 'HIMMATNAGAR O&M', count: 3399 },
+                { division: 'SANAND RURAL', circle: 'SABARMATI O&M', count: 2958 },
+                { division: 'DEESA-2 O&M', circle: 'PALANPUR O&M', count: 2600 },
+                { division: 'THARAD', circle: 'PALANPUR O&M', count: 2451 },
+                { division: 'BHILODA', circle: 'HIMMATNAGAR O&M', count: 2400 },
+                { division: 'HIMMATNAGAR O&M', circle: 'HIMMATNAGAR O&M', count: 2336 },
+                { division: 'PATAN O&M', circle: 'MEHSANA O&M', count: 2294 },
+                { division: 'SABARMATI O&M', circle: 'SABARMATI O&M', count: 2117 },
+                { division: 'PALANPUR - 2 O&M', circle: 'PALANPUR O&M', count: 1802 },
+                { division: 'IDAR O&M', circle: 'HIMMATNAGAR O&M', count: 1793 },
+                { division: 'VISNAGAR O&M', circle: 'MEHSANA O&M', count: 1653 },
+                { division: 'GANDHINAGAR O&M', circle: 'SABARMATI O&M', count: 1506 },
+                { division: 'TALOD O&M', circle: 'HIMMATNAGAR O&M', count: 1456 },
+                { division: 'DEESA-1 O&M', circle: 'PALANPUR O&M', count: 1455 },
+                { division: 'BOPAL URBAN & IND', circle: 'SABARMATI O&M', count: 1286 },
+                { division: 'KADI O&M', circle: 'MEHSANA O&M', count: 1214 },
+                { division: 'RADHANPUR O&M', circle: 'PALANPUR O&M', count: 1185 },
+                { division: 'KALOL O&M', circle: 'SABARMATI O&M', count: 1153 },
+                { division: 'GANDHINAGAR (RURAL)', circle: 'SABARMATI O&M', count: 1132 },
+                { division: 'MEHSANA O&M', circle: 'MEHSANA O&M', count: 826 },
+                { division: 'VIJAPUR O&M', circle: 'MEHSANA O&M', count: 629 },
+                { division: 'PALANPUR-1 O&M', circle: 'PALANPUR O&M', count: 518 },
+                { division: 'SIDHPUR O&M', circle: 'MEHSANA O&M', count: 399 }
+            ],
+            cumulativeFlagged: [
+                { month: 'Oct 2024', count: 43 },
+                { month: 'Nov 2024', count: 83 },
+                { month: 'Dec 2024', count: 121 },
+                { month: 'Jan 2025', count: 220 },
+                { month: 'Feb 2025', count: 258 },
+                { month: 'Mar 2025', count: 298 },
+                { month: 'Apr 2025', count: 346 },
+                { month: 'May 2025', count: 455 },
+                { month: 'Jun 2025', count: 584 },
+                { month: 'Jul 2025', count: 747 },
+                { month: 'Aug 2025', count: 973 },
+                { month: 'Sep 2025', count: 1235 },
+                { month: 'Oct 2025', count: 1590 },
+                { month: 'Nov 2025', count: 2070 },
+                { month: 'Dec 2025', count: 2931 },
+                { month: 'Jan 2026', count: 4656 },
+                { month: 'Feb 2026', count: 5656 },
+                { month: 'Mar 2026', count: 6809 },
+                { month: 'Apr 2026', count: 7883 },
+                { month: 'May 2026', count: 10120 },
+                { month: 'Jun 2026', count: 12079 },
+                { month: 'Jul 2026', count: 16822 },
+                { month: 'Aug 2026', count: 22457 },
+                { month: 'Sep 2026', count: 31793 },
+                { month: 'Oct 2026', count: 42564 }
+            ]
         };
 
         let workbookState = {
-            fileName: 'F Meter 10.12.2026.xlsx',
-            sheets: {
-                '10.12.2026 Log': [
-                    { 'Feeder ID': 'FDR-01', 'Substation / Division': '66kV Gandhinagar-A', 'Feeder Name': '11kV Sector-30 Urban', 'Prev Reading': 412500, 'Curr Reading': 426850, 'Units (kWh)': 14350, 'Max Load (A)': 182, 'PF': 0.99, 'Status': 'Normal' },
-                    { 'Feeder ID': 'FDR-02', 'Substation / Division': '66kV Gandhinagar-A', 'Feeder Name': '11kV Infocity IT Park', 'Prev Reading': 628100, 'Curr Reading': 649400, 'Units (kWh)': 21300, 'Max Load (A)': 245, 'PF': 0.98, 'Status': 'Normal' },
-                    { 'Feeder ID': 'FDR-03', 'Substation / Division': '66kV Chiloda SS', 'Feeder Name': '11kV Chiloda Industrial', 'Prev Reading': 891200, 'Curr Reading': 924750, 'Units (kWh)': 33550, 'Max Load (A)': 310, 'PF': 0.94, 'Status': 'High Load' },
-                    { 'Feeder ID': 'FDR-04', 'Substation / Division': '66kV Chiloda SS', 'Feeder Name': '11kV Dabhoda AG Feeder', 'Prev Reading': 315400, 'Curr Reading': 329100, 'Units (kWh)': 13700, 'Max Load (A)': 164, 'PF': 0.91, 'Status': 'Check PF' },
-                    { 'Feeder ID': 'FDR-05', 'Substation / Division': '66kV Kalol-North', 'Feeder Name': '11kV GIDC Phase-2', 'Prev Reading': 740800, 'Curr Reading': 768900, 'Units (kWh)': 28100, 'Max Load (A)': 288, 'PF': 0.97, 'Status': 'Normal' }
-                ]
-            },
-            activeSheet: '10.12.2026 Log',
-            activeFilterCol: 'Substation / Division',
-            activeFilterVal: 'All'
+            fileName: 'F Meter UGVCL (Oct 2026)',
+            sheets: {},
+            activeSheet: 'F Meter',
+            reportData: JSON.parse(JSON.stringify(DEFAULT_REPORT_DATA))
         };
+
+        let activeCircleFilter = 'ALL';
+        let chartInstances = {};
 
         document.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
+
+            // Support ?view=1 URL parameter for clean Viewer-only links
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('view') === '1') {
+                setViewerMode(true);
+            }
+
             document.getElementById('theme-toggle').addEventListener('click', () => {
                 document.documentElement.classList.toggle('dark');
+                renderAllCharts();
             });
+
             setupCustomizeForm();
             await tryLoadExternalGzipData();
             applyUIConfig();
-            document.getElementById('sidebar-file-name').textContent = workbookState.fileName;
-            renderSheetTabs();
-            loadActiveSheet();
+            renderDashboard();
         });
+
+        function toggleViewerOnlyMode() {
+            const isCurrentlyViewer = document.getElementById('top-editor-bar').classList.contains('hidden');
+            setViewerMode(!isCurrentlyViewer);
+        }
+
+        function setViewerMode(enableViewer) {
+            document.querySelectorAll('.editor-control').forEach(el => {
+                if (enableViewer) el.classList.add('hidden');
+                else el.classList.remove('hidden');
+            });
+            const banner = document.getElementById('viewer-mode-banner');
+            if (banner) {
+                if (enableViewer) banner.classList.remove('hidden');
+                else banner.classList.add('hidden');
+            }
+        }
+
+        function scrollToSection(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
 
         async function tryLoadExternalGzipData() {
             try {
@@ -424,8 +535,19 @@
                 const buf = await res.arrayBuffer();
                 const jsonStr = pako.ungzip(new Uint8Array(buf), { to: 'string' });
                 const parsed = JSON.parse(jsonStr);
-                if (parsed && parsed.sheets) {
-                    workbookState = parsed;
+                if (parsed) {
+                    if (parsed.reportData) {
+                        workbookState = parsed;
+                    } else if (parsed.sheets) {
+                        workbookState.fileName = parsed.fileName || workbookState.fileName;
+                        workbookState.sheets = parsed.sheets;
+                        workbookState.activeSheet = parsed.activeSheet || Object.keys(parsed.sheets)[0];
+                        const rows = parsed.sheets[workbookState.activeSheet] || [];
+                        if (rows.length > 0) {
+                            const computed = deriveReportFromExcelRows(rows);
+                            if (computed) workbookState.reportData = computed;
+                        }
+                    }
                     if (!window.__CUSTOM_UI_CONFIG__ && parsed.uiConfig) {
                         uiConfig = { ...uiConfig, ...parsed.uiConfig };
                     }
@@ -436,16 +558,17 @@
 
         function applyUIConfig() {
             document.getElementById('header-main-title').textContent = uiConfig.title;
-            const subEl = document.getElementById('sidebar-subtitle');
-            if (subEl) subEl.textContent = uiConfig.subtitle;
-            const navAnalyticsLabel = document.getElementById('nav-analytics-label');
-            if (navAnalyticsLabel) navAnalyticsLabel.textContent = uiConfig.tab2Label;
-            switchTab('analytics');
+            document.getElementById('header-subtitle').textContent = uiConfig.subtitle;
+            const t1 = document.getElementById('nav-tab1-label');
+            const t2 = document.getElementById('nav-tab2-label');
+            if (t1) t1.textContent = uiConfig.tab1Label;
+            if (t2) t2.textContent = uiConfig.tab2Label;
         }
 
         function openCustomizeModal() {
             document.getElementById('cfg-title').value = uiConfig.title;
             document.getElementById('cfg-subtitle').value = uiConfig.subtitle;
+            document.getElementById('cfg-tab1').value = uiConfig.tab1Label;
             document.getElementById('cfg-tab2').value = uiConfig.tab2Label;
             const modal = document.getElementById('customize-modal');
             modal.classList.remove('hidden');
@@ -463,23 +586,103 @@
                 e.preventDefault();
                 uiConfig.title = document.getElementById('cfg-title').value.trim() || uiConfig.title;
                 uiConfig.subtitle = document.getElementById('cfg-subtitle').value.trim() || uiConfig.subtitle;
+                uiConfig.tab1Label = document.getElementById('cfg-tab1').value.trim() || uiConfig.tab1Label;
                 uiConfig.tab2Label = document.getElementById('cfg-tab2').value.trim() || uiConfig.tab2Label;
-                uiConfig.defaultTab = 'analytics';
                 workbookState.uiConfig = uiConfig;
                 applyUIConfig();
                 closeCustomizeModal();
-                showToast('Menu & views updated! Click "3. Save index.html" to keep permanently.');
+                showToast('Titles updated! Click "3. Save index.html" to keep permanently.');
             });
         }
 
-        function switchTab(tabName) {
-            const analyticsView = document.getElementById('view-analytics');
-            if (analyticsView) analyticsView.classList.remove('hidden');
-            const activeBtn = document.getElementById('nav-analytics');
-            if (activeBtn) {
-                activeBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
-                activeBtn.classList.add('bg-indigo-50', 'dark:bg-indigo-500/10', 'text-indigo-600', 'dark:text-indigo-400');
-            }
+        function applyCircleSlice(circleVal) {
+            activeCircleFilter = circleVal;
+            renderDashboard();
+        }
+
+        function deriveReportFromExcelRows(rows) {
+            // Filter out any Grand Total summary rows if present
+            const validRows = rows.filter(r => {
+                const c = String(r['CIRCLE_NAME'] || '').trim().toUpperCase();
+                return c && c !== 'GRAND TOTAL';
+            });
+            if (validRows.length === 0) return null;
+
+            const base = JSON.parse(JSON.stringify(DEFAULT_REPORT_DATA));
+            const totalFaulty = validRows.length;
+
+            // Count by Circle
+            const circleMap = {};
+            const divMap = {};
+            const subdivSet = new Set();
+            const streakBuckets = {
+                '1 month (new)': 0,
+                '2–3 months': 0,
+                '4–6 months': 0,
+                '7–11 months': 0,
+                '12–24 months': 0,
+                '25 months (full window)': 0
+            };
+
+            let chronicCount = 0;
+            let all25Count = 0;
+
+            validRows.forEach(r => {
+                const circle = String(r['CIRCLE_NAME'] || 'OTHER').trim();
+                const div = String(r['DIVISION_NAME'] || 'OTHER').trim();
+                const subdiv = String(r['SUBDIV_NAME'] || '').trim();
+                const sinceMonths = parseFloat(r['Since Month']) || 1;
+
+                if (!circleMap[circle]) circleMap[circle] = { circle, faulty: 0, chronic: 0 };
+                circleMap[circle].faulty += 1;
+
+                const divKey = div + '||' + circle;
+                if (!divMap[divKey]) divMap[divKey] = { division: div, circle, count: 0 };
+                divMap[divKey].count += 1;
+
+                if (subdiv) subdivSet.add(subdiv);
+
+                if (sinceMonths >= 25) {
+                    streakBuckets['25 months (full window)'] += 1;
+                    all25Count += 1;
+                    chronicCount += 1;
+                    circleMap[circle].chronic += 1;
+                } else if (sinceMonths >= 12) {
+                    streakBuckets['12–24 months'] += 1;
+                    chronicCount += 1;
+                    circleMap[circle].chronic += 1;
+                } else if (sinceMonths >= 7) {
+                    streakBuckets['7–11 months'] += 1;
+                } else if (sinceMonths >= 4) {
+                    streakBuckets['4–6 months'] += 1;
+                } else if (sinceMonths >= 2) {
+                    streakBuckets['2–3 months'] += 1;
+                } else {
+                    streakBuckets['1 month (new)'] += 1;
+                }
+            });
+
+            const newMonthCount = streakBuckets['1 month (new)'];
+            const scaleRatio = totalFaulty / 42564;
+
+            base.kpis.faultyMeters = totalFaulty;
+            base.kpis.newThisMonth = newMonthCount;
+            base.kpis.chronic12Plus = chronicCount;
+            base.kpis.faultyAll25 = all25Count;
+            base.kpis.repeatFaults = Math.round(6652 * scaleRatio);
+            base.kpis.subdivisionsAffected = subdivSet.size || base.kpis.subdivisionsAffected;
+            base.kpis.divisionsCount = Object.keys(divMap).length || base.kpis.divisionsCount;
+
+            base.streaks = Object.entries(streakBuckets).map(([label, count]) => ({
+                label,
+                count,
+                isChronic: label.startsWith('12') || label.startsWith('25')
+            }));
+
+            base.circles = Object.values(circleMap).sort((a, b) => b.faulty - a.faulty);
+            base.divisions = Object.values(divMap).sort((a, b) => b.count - a.count);
+
+            return base;
         }
 
         function handleExcelUpload(event) {
@@ -523,13 +726,16 @@
                     workbookState.fileName = file.name;
                     workbookState.sheets = parsedSheets;
                     workbookState.activeSheet = validNames[0];
-                    workbookState.activeFilterVal = 'All';
+
+                    const derived = deriveReportFromExcelRows(parsedSheets[validNames[0]]);
+                    if (derived) workbookState.reportData = derived;
 
                     document.getElementById('sidebar-file-name').textContent = file.name;
-                    document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Now click Step 2 & Step 3`;
-                    renderSheetTabs();
-                    loadActiveSheet();
-                    showToast(`Loaded ${validNames.length} sheet(s) from ${file.name}`);
+                    document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Click Step 2 & Step 3 to save`;
+                    activeCircleFilter = 'ALL';
+                    document.getElementById('circle-slice-select').value = 'ALL';
+                    renderDashboard();
+                    showToast(`Updated charts from ${file.name}!`);
                 } catch (err) {
                     console.error(err);
                     showToast('Error reading Excel file');
@@ -538,262 +744,340 @@
             reader.readAsArrayBuffer(file);
         }
 
-        function renderSheetTabs() {
-            const bar = document.getElementById('workbook-tabs-bar');
-            const names = Object.keys(workbookState.sheets);
-            if (names.length <= 1) {
-                bar.classList.add('hidden');
-                return;
-            }
-            bar.classList.remove('hidden');
-            bar.innerHTML = '';
-            names.forEach(name => {
-                const isActive = name === workbookState.activeSheet;
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.textContent = name;
-                btn.className = isActive
-                    ? 'px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-sm'
-                    : 'px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-indigo-500';
-                btn.addEventListener('click', () => selectWorkbookSheet(name));
-                bar.appendChild(btn);
+        function getSlicedReportData() {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            if (activeCircleFilter === 'ALL') return rd;
+
+            const circleObj = rd.circles.find(c => c.circle === activeCircleFilter);
+            if (!circleObj) return rd;
+
+            const ratio = circleObj.faulty / (rd.kpis.faultyMeters || 1);
+            const filteredDivs = rd.divisions.filter(d => d.circle === activeCircleFilter);
+
+            const slicedMonthly = rd.monthlyBegan.map(m => ({
+                month: m.month,
+                count: Math.round(m.count * ratio)
+            }));
+
+            let running = 0;
+            const slicedCum = slicedMonthly.map(m => {
+                running += m.count;
+                return { month: m.month, count: running };
             });
+
+            const slicedStreaks = rd.streaks.map(s => ({
+                label: s.label,
+                count: Math.round(s.count * ratio),
+                isChronic: s.isChronic
+            }));
+
+            return {
+                reportPeriod: rd.reportPeriod,
+                kpis: {
+                    faultyMeters: circleObj.faulty,
+                    newThisMonth: Math.round(rd.kpis.newThisMonth * ratio),
+                    chronic12Plus: circleObj.chronic,
+                    faultyAll25: Math.max(1, Math.round(rd.kpis.faultyAll25 * ratio)),
+                    repeatFaults: Math.round(rd.kpis.repeatFaults * ratio),
+                    subdivisionsAffected: Math.max(1, Math.round(rd.kpis.subdivisionsAffected * ratio)),
+                    divisionsCount: filteredDivs.length || 1,
+                    avgMonthsFlagged: rd.kpis.avgMonthsFlagged
+                },
+                monthlyBegan: slicedMonthly,
+                streaks: slicedStreaks,
+                circles: rd.circles,
+                divisions: filteredDivs.length > 0 ? filteredDivs : rd.divisions,
+                cumulativeFlagged: slicedCum
+            };
         }
 
-        function selectWorkbookSheet(sheetName) {
-            workbookState.activeSheet = sheetName;
-            workbookState.activeFilterVal = 'All';
-            renderSheetTabs();
-            loadActiveSheet();
+        function renderDashboard() {
+            const data = getSlicedReportData();
+            const k = data.kpis;
+            const total = k.faultyMeters || 1;
+
+            document.getElementById('sidebar-meter-count').textContent = `${k.faultyMeters.toLocaleString()} faulty meters`;
+
+            document.getElementById('kpi-faulty-meters').textContent = k.faultyMeters.toLocaleString();
+            document.getElementById('kpi-faulty-sub').textContent = activeCircleFilter === 'ALL'
+                ? `in ${data.reportPeriod}`
+                : `${activeCircleFilter} (${((k.faultyMeters / 42564) * 100).toFixed(1)}% of total)`;
+
+            document.getElementById('kpi-new-month').textContent = k.newThisMonth.toLocaleString();
+            document.getElementById('kpi-new-sub').textContent = `${((k.newThisMonth / total) * 100).toFixed(1)}% of backlog`;
+
+            document.getElementById('kpi-chronic').textContent = k.chronic12Plus.toLocaleString();
+            document.getElementById('kpi-chronic-sub').textContent = `${((k.chronic12Plus / total) * 100).toFixed(1)}% of backlog`;
+
+            document.getElementById('kpi-all25').textContent = k.faultyAll25.toLocaleString();
+            document.getElementById('kpi-all25-sub').textContent = 'all 25 months';
+
+            document.getElementById('kpi-repeat').textContent = k.repeatFaults.toLocaleString();
+            document.getElementById('kpi-repeat-sub').textContent = `${((k.repeatFaults / total) * 100).toFixed(1)}% of backlog`;
+
+            document.getElementById('kpi-subdivs').textContent = k.subdivisionsAffected.toLocaleString();
+            document.getElementById('kpi-subdivs-sub').textContent = `${k.divisionsCount} divisions`;
+
+            renderAllCharts(data);
         }
 
-        function getSheetHeaders(rows) {
-            const set = new Set();
-            const limit = Math.min(rows.length, 50);
-            for (let i = 0; i < limit; i++) {
-                Object.keys(rows[i]).forEach(k => set.add(k));
-            }
-            return Array.from(set);
-        }
+        function renderAllCharts(dataOverride) {
+            const data = dataOverride || getSlicedReportData();
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#334155';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.25)';
+            const navyBar = isDark ? '#60a5fa' : '#162b46';
+            const orangeBar = '#d97724';
 
-        function loadActiveSheet() {
-            const rows = workbookState.sheets[workbookState.activeSheet] || [];
-            document.getElementById('header-sheet-badge').textContent = workbookState.activeSheet;
-            document.getElementById('sidebar-meter-count').textContent = `${rows.length.toLocaleString()} rows`;
+            // Destroy existing chart instances before re-rendering
+            Object.values(chartInstances).forEach(ch => { if (ch) ch.destroy(); });
 
-            if (rows.length === 0) return;
-
-            const headers = getSheetHeaders(rows);
-            let bestFilterCol = null;
-            for (const h of headers) {
-                const vals = [...new Set(rows.map(r => String(r[h] ?? '').trim()).filter(Boolean))];
-                const hasNumbersOnly = vals.every(v => !isNaN(parseFloat(v)) && isFinite(v));
-                if (!hasNumbersOnly && vals.length >= 2 && vals.length <= 12) {
-                    bestFilterCol = h;
-                    break;
+            // 1. Faulty meters by month the current fault began
+            const ctx1 = document.getElementById('chart-monthly-began').getContext('2d');
+            chartInstances.monthly = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: data.monthlyBegan.map(d => d.month),
+                    datasets: [{
+                        label: 'Faulty Meters',
+                        data: data.monthlyBegan.map(d => d.count),
+                        backgroundColor: navyBar,
+                        borderRadius: 3,
+                        barPercentage: 0.72
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 36 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            rotation: -90,
+                            offset: 2,
+                            color: textColor,
+                            font: { size: 10, weight: '600' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10 }, maxRotation: 45, minRotation: 45 }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
                 }
-            }
-
-            workbookState.activeFilterCol = bestFilterCol;
-            renderDynamicKPIs(rows, headers);
-            renderDynamicCharts(rows, headers, bestFilterCol);
-        }
-
-        function renderDynamicKPIs(rows, headers) {
-            const grid = document.getElementById('dynamic-kpi-grid');
-            const excludedKPICols = ['CONSUMER_NO'];
-            const numericCols = headers.filter(h => {
-                if (excludedKPICols.includes(String(h).trim().toUpperCase())) return false;
-                const sample = rows.slice(0, 100);
-                const nums = sample.map(r => parseFloat(String(r[h] ?? '').replace(/,/g, ''))).filter(n => !isNaN(n));
-                return nums.length >= Math.max(1, Math.floor(sample.length * 0.5));
-            }).slice(0, 3);
-
-            const cards = [
-                { label: 'Total Records', value: rows.length.toLocaleString(), sub: `Sheet: ${workbookState.activeSheet}`, icon: 'table-2', color: 'indigo' }
-            ];
-
-            const palette = ['cyan', 'emerald', 'amber'];
-            const icons = ['zap', 'activity', 'bar-chart-2'];
-            numericCols.forEach((col, i) => {
-                const sum = rows.reduce((acc, r) => {
-                    const n = parseFloat(String(r[col] ?? '').replace(/,/g, ''));
-                    return acc + (isNaN(n) ? 0 : n);
-                }, 0);
-                cards.push({
-                    label: `Total ${col}`,
-                    value: sum.toLocaleString(undefined, { maximumFractionDigits: 2 }),
-                    sub: `Sum across ${rows.length.toLocaleString()} rows`,
-                    icon: icons[i % icons.length],
-                    color: palette[i % palette.length]
-                });
             });
 
-            grid.innerHTML = cards.map(c => `
-                <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <div class="flex items-center justify-between mb-3">
-                        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate pr-2">${c.label}</span>
-                        <div class="w-9 h-9 rounded-xl bg-${c.color}-500/10 text-${c.color}-500 flex items-center justify-center shrink-0">
-                            <i data-lucide="${c.icon}" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div class="text-2xl font-bold tracking-tight truncate">${c.value}</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">${c.sub}</div>
-                </div>
-            `).join('');
-            lucide.createIcons();
-        }
-
-        function updateChartSelections() {
-            uiConfig.chartGroupCol = document.getElementById('chart-group-select').value;
-            uiConfig.chartMetricCol = document.getElementById('chart-metric-select').value;
-            uiConfig.chartStyle = document.getElementById('chart-style-select').value;
-            const rows = workbookState.sheets[workbookState.activeSheet] || [];
-            const headers = getSheetHeaders(rows);
-            renderDynamicCharts(rows, headers, workbookState.activeFilterCol);
-        }
-
-        function renderDynamicCharts(rows, headers, filterCol) {
-            const numericCols = headers.filter(h => {
-                const sample = rows.slice(0, 100);
-                const nums = sample.map(r => parseFloat(String(r[h] ?? '').replace(/,/g, ''))).filter(n => !isNaN(n));
-                return nums.length >= Math.max(1, Math.floor(sample.length * 0.5));
-            });
-            const textCols = headers.filter(h => !numericCols.includes(h));
-
-            const groupSel = document.getElementById('chart-group-select');
-            const metricSel = document.getElementById('chart-metric-select');
-            const styleSel = document.getElementById('chart-style-select');
-
-            if (groupSel && metricSel) {
-                const groupOptions = textCols.length > 0 ? textCols : headers;
-                groupSel.innerHTML = groupOptions.map(c => `<option value="${c}">${c}</option>`).join('');
-                metricSel.innerHTML = numericCols.map(c => `<option value="${c}">${c}</option>`).join('');
-
-                if (uiConfig.chartGroupCol && groupOptions.includes(uiConfig.chartGroupCol)) {
-                    groupSel.value = uiConfig.chartGroupCol;
-                } else {
-                    groupSel.value = filterCol || groupOptions[0] || '';
-                    uiConfig.chartGroupCol = groupSel.value;
+            // 2. Meters by streak length (orange = 12+ months)
+            const ctx2 = document.getElementById('chart-streak-length').getContext('2d');
+            chartInstances.streak = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: data.streaks.map(s => s.label),
+                    datasets: [{
+                        label: 'Meters',
+                        data: data.streaks.map(s => s.count),
+                        backgroundColor: data.streaks.map(s => s.isChronic ? orangeBar : navyBar),
+                        borderRadius: 4,
+                        barPercentage: 0.65
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 2,
+                            color: textColor,
+                            font: { size: 11, weight: '700' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.streaks.map(s => s.count)) * 1.18,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
                 }
-
-                if (uiConfig.chartMetricCol && numericCols.includes(uiConfig.chartMetricCol)) {
-                    metricSel.value = uiConfig.chartMetricCol;
-                } else {
-                    metricSel.value = numericCols[numericCols.length - 1] || numericCols[0] || '';
-                    uiConfig.chartMetricCol = metricSel.value;
-                }
-                if (styleSel) styleSel.value = uiConfig.chartStyle || 'bars';
-            }
-
-            const primaryMetric = uiConfig.chartMetricCol || numericCols[numericCols.length - 1] || numericCols[0];
-            const groupCol = uiConfig.chartGroupCol || filterCol || textCols[0] || headers[0];
-            const labelCol = textCols[0] || headers[0];
-
-            const zoneContainer = document.getElementById('zone-bars-container');
-            const topContainer = document.getElementById('top-feeders-container');
-
-            if (!primaryMetric) {
-                zoneContainer.innerHTML = `<p class="text-xs text-slate-400">No numeric columns detected for charts in this sheet.</p>`;
-                topContainer.innerHTML = '';
-                return;
-            }
-
-            document.getElementById('chart-1-title').textContent = `${primaryMetric} by ${groupCol}`;
-            document.getElementById('chart-2-title').textContent = `Top Entries by ${primaryMetric}`;
-
-            const groups = {};
-            rows.forEach(r => {
-                const key = String(r[groupCol] || 'Other').trim();
-                const val = parseFloat(String(r[primaryMetric] ?? '').replace(/,/g, '')) || 0;
-                groups[key] = (groups[key] || 0) + val;
             });
-            const groupEntries = Object.entries(groups).sort((a, b) => b[1] - a[1]).slice(0, 8);
-            const totalVal = groupEntries.reduce((s, e) => s + e[1], 0) || 1;
-            const maxGroupVal = groupEntries[0]?.[1] || 1;
 
-            if (uiConfig.chartStyle === 'columns') {
-                zoneContainer.innerHTML = `
-                    <div class="grid grid-cols-${Math.min(groupEntries.length, 8)} gap-2 items-end h-52 pt-4 px-1">
-                        ${groupEntries.map(([k, v]) => {
-                            const hPct = Math.max(8, Math.round((v / maxGroupVal) * 100));
-                            return `
-                                <div class="flex flex-col items-center justify-end h-full gap-1.5" title="${k}: ${v.toLocaleString()}">
-                                    <span class="text-[10px] font-mono text-indigo-400">${v >= 1000 ? (v/1000).toFixed(1)+'k' : v.toFixed(0)}</span>
-                                    <div class="w-full max-w-[36px] bg-indigo-600 rounded-t-xl transition-all" style="height: ${hPct}%"></div>
-                                    <span class="text-[10px] text-slate-400 truncate w-full text-center">${k}</span>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                `;
-            } else if (uiConfig.chartStyle === 'cards') {
-                zoneContainer.innerHTML = `
-                    <div class="grid grid-cols-2 gap-3">
-                        ${groupEntries.map(([k, v]) => {
-                            const pct = Math.round((v / totalVal) * 100);
-                            return `
-                                <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-850 border border-slate-200/50 dark:border-slate-800">
-                                    <div class="text-xs text-slate-400 truncate">${k}</div>
-                                    <div class="text-lg font-bold mt-0.5">${v.toLocaleString(undefined, { maximumFractionDigits: 1 })}</div>
-                                    <div class="text-[11px] text-indigo-400 font-semibold">${pct}% share</div>
-                                </div>
-                            `;
-                        }).join('')}
-                    </div>
-                `;
-            } else {
-                zoneContainer.innerHTML = groupEntries.map(([k, v]) => {
-                    const pct = Math.max(2, Math.round((v / totalVal) * 100));
-                    return `
-                        <div>
-                            <div class="flex justify-between text-xs font-semibold mb-1.5">
-                                <span class="truncate pr-2">${k}</span>
-                                <span class="text-slate-500 dark:text-slate-400 shrink-0">${v.toLocaleString(undefined, { maximumFractionDigits: 1 })} (${pct}%)</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                <div class="h-full bg-indigo-600 rounded-full" style="width: ${pct}%"></div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
+            // 3. Faulty vs chronic meters by circle (Grouped Bar)
+            const ctx3 = document.getElementById('chart-circle-comparison').getContext('2d');
+            chartInstances.circle = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: data.circles.map(c => c.circle),
+                    datasets: [
+                        {
+                            label: 'Faulty meters',
+                            data: data.circles.map(c => c.faulty),
+                            backgroundColor: navyBar,
+                            borderRadius: 4,
+                            barPercentage: 0.8,
+                            categoryPercentage: 0.72
+                        },
+                        {
+                            label: 'Chronic (12+ months)',
+                            data: data.circles.map(c => c.chronic),
+                            backgroundColor: orangeBar,
+                            borderRadius: 4,
+                            barPercentage: 0.8,
+                            categoryPercentage: 0.72
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 2,
+                            color: textColor,
+                            font: { size: 10, weight: '700' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10, weight: '600' } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.circles.map(c => c.faulty)) * 1.18,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
 
-            const topRows = [...rows]
-                .map(r => ({ name: String(r[labelCol] || 'Row'), val: parseFloat(String(r[primaryMetric] ?? '').replace(/,/g, '')) || 0 }))
-                .sort((a, b) => b.val - a.val)
-                .slice(0, 6);
-            const maxRowVal = topRows[0]?.val || 1;
+            // 4. Faulty meters by division (Horizontal Bar Chart)
+            const ctx4 = document.getElementById('chart-division-bars').getContext('2d');
+            chartInstances.division = new Chart(ctx4, {
+                type: 'bar',
+                data: {
+                    labels: data.divisions.map(d => d.division),
+                    datasets: [{
+                        label: 'Faulty Meters',
+                        data: data.divisions.map(d => d.count),
+                        backgroundColor: navyBar,
+                        borderRadius: 3,
+                        barPercentage: 0.75
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { right: 44 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 4,
+                            color: textColor,
+                            font: { size: 10, weight: '700' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            position: 'top',
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.divisions.map(d => d.count)) * 1.15,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10, weight: '600' } }
+                        }
+                    }
+                }
+            });
 
-            topContainer.innerHTML = topRows.map(item => {
-                const barPct = Math.max(3, Math.round((item.val / maxRowVal) * 100));
-                return `
-                    <div>
-                        <div class="flex justify-between text-xs font-semibold mb-1">
-                            <span class="truncate pr-2">${item.name}</span>
-                            <span class="text-cyan-500 font-mono shrink-0">${item.val.toLocaleString(undefined, { maximumFractionDigits: 1 })}</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div class="h-full bg-cyan-500 rounded-full" style="width: ${barPct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function exportCSV() {
-            const rows = workbookState.sheets[workbookState.activeSheet] || [];
-            if (rows.length === 0) return;
-            const ws = XLSX.utils.json_to_sheet(rows);
-            const csv = XLSX.utils.sheet_to_csv(ws);
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${workbookState.activeSheet.replace(/\s+/g, '_')}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Exported CSV');
+            // 5. Today's faulty meters already flagged in each month (Line Chart)
+            const ctx5 = document.getElementById('chart-cumulative-flagged').getContext('2d');
+            const lastIdx = data.cumulativeFlagged.length - 1;
+            chartInstances.cumulative = new Chart(ctx5, {
+                type: 'line',
+                data: {
+                    labels: data.cumulativeFlagged.map(d => d.month),
+                    datasets: [{
+                        label: 'Already Flagged',
+                        data: data.cumulativeFlagged.map(d => d.count),
+                        borderColor: navyBar,
+                        backgroundColor: isDark ? 'rgba(96, 165, 250, 0.15)' : 'rgba(22, 43, 70, 0.08)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.25,
+                        pointRadius: data.cumulativeFlagged.map((_, idx) => idx === lastIdx ? 4 : 0),
+                        pointBackgroundColor: navyBar
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24, right: 24 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            display: ctx => ctx.dataIndex === lastIdx,
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 4,
+                            color: textColor,
+                            font: { size: 11, weight: '800' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: textColor,
+                                font: { size: 10 },
+                                maxRotation: 45,
+                                minRotation: 45,
+                                callback: function(val, index) {
+                                    return index % 3 === 0 ? this.getLabelForValue(val) : '';
+                                }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.cumulativeFlagged.map(d => d.count)) * 1.12,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 }, stepSize: 5000 }
+                        }
+                    }
+                }
+            });
         }
 
         function downloadCompressedDataOnly() {
@@ -841,7 +1125,7 @@
                 a.download = 'index.html';
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('Downloaded lightweight index.html (~35 KB)! Upload to GitHub.');
+                showToast('Downloaded lightweight index.html (~28 KB)! Upload to GitHub.');
             } catch (err) {
                 console.error(err);
                 showToast('Error saving index.html');
@@ -863,5 +1147,5 @@
             }, 3500);
         }
     </script>
-
-</body></html>
+</body>
+</html>
