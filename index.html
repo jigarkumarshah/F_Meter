@@ -93,12 +93,15 @@
                     </button>
                 </nav>
 
-                <!-- Quick Jurisdiction Summary in Sidebar -->
-                <div class="mt-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 space-y-2">
+                <!-- Quick Jurisdiction & Field Summary in Sidebar -->
+                <div class="mt-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Slice</div>
                     <div class="text-xs font-semibold text-[#162b46] dark:text-indigo-400 truncate" id="sidebar-scope-circle">Circle: All Circles</div>
                     <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-division">Division: All Divisions</div>
                     <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-subdiv">Subdivision: All Subdivisions</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-cycle">CYCLE: All</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-load">CONTRACT_LOAD: All</div>
+                    <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-tarrif">TARRIF: All</div>
                     <div class="text-xs text-amber-600 dark:text-amber-400 font-semibold truncate" id="sidebar-scope-extra">Month / Streak: All</div>
                 </div>
             </div>
@@ -193,9 +196,10 @@
                     </div>
                 </div>
 
-                <!-- Hierarchical Filter Bar: Circle Office -> Division -> Subdivision -->
-                <div class="bg-white dark:bg-slate-900 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                <!-- Hierarchical & Multi-Choice Filter Bar: Circle, Division, Subdivision, CYCLE, CONTRACT_LOAD, TARRIF -->
+                <div class="bg-white dark:bg-slate-900 px-5 py-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
+                    <!-- Row 1: Circle Office -> Division -> Subdivision -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <!-- 1. Circle Office Filter -->
                         <div>
                             <label for="filter-circle-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
@@ -225,6 +229,74 @@
                                 <option value="ALL">All Subdivisions (154)</option>
                             </select>
                         </div>
+                    </div>
+
+                    <!-- Row 2: Multiple-Choice Filters for CYCLE, CONTRACT_LOAD, TARRIF + Reset Button -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                        <!-- 4. CYCLE (Multiple Choice) -->
+                        <div class="relative" id="cycle-multi-wrapper">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                4. CYCLE (Multiple Choice)
+                            </label>
+                            <button type="button" onclick="toggleMultiDropdown('cycle')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                                <span id="cycle-multi-label" class="truncate">CYCLE: All</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="cycle-multi-menu" class="hidden absolute left-0 mt-1.5 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Cycle(s)</span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="selectAllMultiField('cycle')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">All</button>
+                                        <button type="button" onclick="clearMultiField('cycle')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
+                                    </div>
+                                </div>
+                                <div id="cycle-multi-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 210px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 5. CONTRACT_LOAD (Multiple Choice) -->
+                        <div class="relative" id="load-multi-wrapper">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                5. CONTRACT_LOAD (Multi-Choice)
+                            </label>
+                            <button type="button" onclick="toggleMultiDropdown('load')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                                <span id="load-multi-label" class="truncate">CONTRACT_LOAD: All</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="load-multi-menu" class="hidden absolute left-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Load(s)</span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="selectAllMultiField('load')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">All</button>
+                                        <button type="button" onclick="clearMultiField('load')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
+                                    </div>
+                                </div>
+                                <input type="text" id="load-multi-search" oninput="filterMultiOptionSearch('load')" placeholder="Search load value..." class="w-full px-2.5 py-1.5 mb-2 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
+                                <div id="load-multi-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 210px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 6. TARRIF (Multiple Choice) -->
+                        <div class="relative" id="tarrif-multi-wrapper">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                                6. TARRIF (Multiple Choice)
+                            </label>
+                            <button type="button" onclick="toggleMultiDropdown('tarrif')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                                <span id="tarrif-multi-label" class="truncate">TARRIF: All</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="tarrif-multi-menu" class="hidden absolute left-0 mt-1.5 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Tarrif(s)</span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="selectAllMultiField('tarrif')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">All</button>
+                                        <button type="button" onclick="clearMultiField('tarrif')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
+                                    </div>
+                                </div>
+                                <input type="text" id="tarrif-multi-search" oninput="filterMultiOptionSearch('tarrif')" placeholder="Search tarrif..." class="w-full px-2.5 py-1.5 mb-2 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
+                                <div id="tarrif-multi-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 210px;"></div>
+                            </div>
+                        </div>
 
                         <!-- Reset All Filters -->
                         <div class="flex items-center gap-2">
@@ -235,8 +307,8 @@
                         </div>
                     </div>
 
-                    <!-- Interactive Cross-Filter Chips (shown when user clicks a chart bar) -->
-                    <div id="cross-filter-chips" class="hidden flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800"></div>
+                    <!-- Interactive Active Filter Chips (for all Dropdowns & Chart Clicks) -->
+                    <div id="cross-filter-chips" class="hidden flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800"></div>
                 </div>
 
                 <!-- 6 KPI Cards Grid (Exact Layout from PDF: 4 Top + 2 Bottom) -->
@@ -463,7 +535,7 @@
             tab2Label: 'Circle & Division View'
         };
 
-        // Default Exact Report Data from F Meter UGVCL.pdf + UGVCL Circle -> Division -> Subdivision Hierarchy
+        // Default Exact Report Data from F Meter UGVCL.pdf + UGVCL Circle -> Division -> Subdivision + CYCLE / CONTRACT_LOAD / TARRIF distributions
         const DEFAULT_REPORT_DATA = {
             reportPeriod: 'Oct 2026',
             kpis: {
@@ -542,6 +614,48 @@
                 { division: 'VIJAPUR O&M', circle: 'MEHSANA O&M', count: 629, subdivs: ['VIJAPUR-1', 'VIJAPUR-2', 'KUKARWADA', 'LADOLE', 'PILVAI', 'GOZARIA'] },
                 { division: 'PALANPUR-1 O&M', circle: 'PALANPUR O&M', count: 518, subdivs: ['PALANPUR TOWN-1', 'PALANPUR TOWN-2', 'PALANPUR GIDC', 'GATHAMAN', 'CHITRASANI'] },
                 { division: 'SIDHPUR O&M', circle: 'MEHSANA O&M', count: 399, subdivs: ['SIDHPUR TOWN', 'SIDHPUR RURAL', 'UNJHA-1', 'UNJHA-2', 'KAKOSHI', 'METRANA'] }
+            ],
+            cycleOptions: [
+                { value: '1', count: 14820 },
+                { value: '2', count: 4120 },
+                { value: '3', count: 11640 },
+                { value: '4', count: 2150 },
+                { value: '5', count: 1980 },
+                { value: '6', count: 1410 },
+                { value: '7', count: 980 },
+                { value: '8', count: 5464 }
+            ],
+            loadOptions: [
+                { value: '0.5', count: 21450 },
+                { value: '1', count: 5320 },
+                { value: '1.5', count: 1480 },
+                { value: '2', count: 2890 },
+                { value: '2.5', count: 940 },
+                { value: '3', count: 1760 },
+                { value: '3.5', count: 820 },
+                { value: '4', count: 1120 },
+                { value: '5', count: 2640 },
+                { value: '5.5', count: 410 },
+                { value: '6', count: 530 },
+                { value: '6.5', count: 290 },
+                { value: '7', count: 380 },
+                { value: '7.5', count: 1140 },
+                { value: '8', count: 340 },
+                { value: '10', count: 490 },
+                { value: '12', count: 210 },
+                { value: '15', count: 185 },
+                { value: '18', count: 95 },
+                { value: '40', count: 74 }
+            ],
+            tarrifOptions: [
+                { value: 'RGPR', count: 28940 },
+                { value: 'A2', count: 5420 },
+                { value: 'NRGP', count: 4680 },
+                { value: 'GLP', count: 1490 },
+                { value: 'A5', count: 890 },
+                { value: 'WW.GP', count: 640 },
+                { value: 'GLP.SL', count: 310 },
+                { value: 'LTMD', count: 194 }
             ]
         };
 
@@ -556,6 +670,9 @@
             circle: 'ALL',
             division: 'ALL',
             subdiv: 'ALL',
+            cycles: [],
+            loads: [],
+            tarrifs: [],
             month: 'ALL',
             streak: 'ALL'
         };
@@ -576,10 +693,21 @@
                 renderAllCharts();
             });
 
+            // Close multi-select menus when clicking outside
+            document.addEventListener('click', (e) => {
+                ['cycle', 'load', 'tarrif'].forEach(type => {
+                    const wrap = document.getElementById(`${type}-multi-wrapper`);
+                    const menu = document.getElementById(`${type}-multi-menu`);
+                    if (wrap && menu && !wrap.contains(e.target)) {
+                        menu.classList.add('hidden');
+                    }
+                });
+            });
+
             setupCustomizeForm();
             await tryLoadExternalGzipData();
             applyUIConfig();
-            populateJurisdictionDropdowns();
+            populateAllFilterControls();
             renderDashboard();
         });
 
@@ -672,8 +800,153 @@
             });
         }
 
+        // --- MULTI-CHOICE DROPDOWNS FOR CYCLE, CONTRACT_LOAD, TARRIF ---
+        function toggleMultiDropdown(type) {
+            ['cycle', 'load', 'tarrif'].forEach(t => {
+                const menu = document.getElementById(`${t}-multi-menu`);
+                if (!menu) return;
+                if (t === type) menu.classList.toggle('hidden');
+                else menu.classList.add('hidden');
+            });
+        }
+
+        function getMultiOptionArray(type) {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            if (type === 'cycle') return rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
+            if (type === 'load') return rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
+            return rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
+        }
+
+        function getSelectedArrayRef(type) {
+            if (type === 'cycle') return filterState.cycles;
+            if (type === 'load') return filterState.loads;
+            return filterState.tarrifs;
+        }
+
+        function renderMultiCheckboxList(type, searchQuery = '') {
+            const container = document.getElementById(`${type}-multi-options`);
+            if (!container) return;
+            const opts = getMultiOptionArray(type);
+            const selected = getSelectedArrayRef(type);
+            const q = searchQuery.toLowerCase().trim();
+            const filteredOpts = q ? opts.filter(o => String(o.value).toLowerCase().includes(q)) : opts;
+
+            container.innerHTML = '';
+            if (filteredOpts.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'text-xs text-slate-400 px-2 py-1';
+                empty.textContent = 'No matching options';
+                container.appendChild(empty);
+                return;
+            }
+
+            filteredOpts.forEach(item => {
+                const valStr = String(item.value);
+                const label = document.createElement('label');
+                label.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-xs';
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2 truncate';
+
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = valStr;
+                cb.checked = selected.includes(valStr);
+                cb.className = 'rounded text-[#162b46] focus:ring-indigo-500';
+                cb.addEventListener('change', () => toggleMultiOptionValue(type, valStr));
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'font-mono truncate';
+                textSpan.textContent = valStr;
+
+                left.appendChild(cb);
+                left.appendChild(textSpan);
+                label.appendChild(left);
+
+                const badge = document.createElement('span');
+                badge.className = 'text-[10px] font-mono text-slate-400 shrink-0';
+                badge.textContent = (item.count || 0).toLocaleString();
+                label.appendChild(badge);
+
+                container.appendChild(label);
+            });
+        }
+
+        function filterMultiOptionSearch(type) {
+            const input = document.getElementById(`${type}-multi-search`);
+            renderMultiCheckboxList(type, input ? input.value : '');
+        }
+
+        function toggleMultiOptionValue(type, valStr) {
+            const arr = getSelectedArrayRef(type);
+            const idx = arr.indexOf(valStr);
+            if (idx >= 0) arr.splice(idx, 1);
+            else arr.push(valStr);
+            updateMultiDropdownLabels();
+            renderCrossFilterChips();
+            renderDashboard();
+        }
+
+        function selectAllMultiField(type) {
+            const opts = getMultiOptionArray(type).map(o => String(o.value));
+            if (type === 'cycle') filterState.cycles = [...opts];
+            else if (type === 'load') filterState.loads = [...opts];
+            else filterState.tarrifs = [...opts];
+
+            const q = document.getElementById(`${type}-multi-search`)?.value || '';
+            renderMultiCheckboxList(type, q);
+            updateMultiDropdownLabels();
+            renderCrossFilterChips();
+            renderDashboard();
+        }
+
+        function clearMultiField(type) {
+            if (type === 'cycle') filterState.cycles = [];
+            else if (type === 'load') filterState.loads = [];
+            else filterState.tarrifs = [];
+
+            const searchInput = document.getElementById(`${type}-multi-search`);
+            if (searchInput) searchInput.value = '';
+            renderMultiCheckboxList(type, '');
+            updateMultiDropdownLabels();
+            renderCrossFilterChips();
+            renderDashboard();
+        }
+
+        function updateMultiDropdownLabels() {
+            const cLabel = document.getElementById('cycle-multi-label');
+            const lLabel = document.getElementById('load-multi-label');
+            const tLabel = document.getElementById('tarrif-multi-label');
+
+            if (cLabel) {
+                cLabel.textContent = filterState.cycles.length === 0
+                    ? 'CYCLE: All'
+                    : filterState.cycles.length <= 3
+                        ? `CYCLE: ${filterState.cycles.join(', ')}`
+                        : `CYCLE: ${filterState.cycles.length} selected`;
+            }
+            if (lLabel) {
+                lLabel.textContent = filterState.loads.length === 0
+                    ? 'CONTRACT_LOAD: All'
+                    : filterState.loads.length <= 3
+                        ? `CONTRACT_LOAD: ${filterState.loads.join(', ')}`
+                        : `CONTRACT_LOAD: ${filterState.loads.length} selected`;
+            }
+            if (tLabel) {
+                tLabel.textContent = filterState.tarrifs.length === 0
+                    ? 'TARRIF: All'
+                    : filterState.tarrifs.length <= 3
+                        ? `TARRIF: ${filterState.tarrifs.join(', ')}`
+                        : `TARRIF: ${filterState.tarrifs.length} selected`;
+            }
+
+            document.getElementById('sidebar-scope-cycle').textContent = `CYCLE: ${filterState.cycles.length === 0 ? 'All' : filterState.cycles.join(', ')}`;
+            document.getElementById('sidebar-scope-load').textContent = `CONTRACT_LOAD: ${filterState.loads.length === 0 ? 'All' : filterState.loads.join(', ')}`;
+            document.getElementById('sidebar-scope-tarrif').textContent = `TARRIF: ${filterState.tarrifs.length === 0 ? 'All' : filterState.tarrifs.join(', ')}`;
+        }
+
         // --- CASCADING JURISDICTION & CHART CROSS-FILTERS ---
-        function populateJurisdictionDropdowns() {
+        function populateAllFilterControls() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
             const circleSel = document.getElementById('filter-circle-select');
             const divSel = document.getElementById('filter-division-select');
@@ -727,6 +1000,12 @@
                 subdivEntries.map(s => `<option value="${s.name}">${s.name} (${s.count.toLocaleString()})</option>`).join('');
             subdivSel.value = filterState.subdiv;
 
+            // 4, 5, 6. Multi-Choice Checkboxes for CYCLE, CONTRACT_LOAD, TARRIF
+            renderMultiCheckboxList('cycle', document.getElementById('cycle-multi-search')?.value || '');
+            renderMultiCheckboxList('load', document.getElementById('load-multi-search')?.value || '');
+            renderMultiCheckboxList('tarrif', document.getElementById('tarrif-multi-search')?.value || '');
+            updateMultiDropdownLabels();
+
             // Update sidebar scope indicators
             document.getElementById('sidebar-scope-circle').textContent = `Circle: ${filterState.circle === 'ALL' ? 'All Circles' : filterState.circle}`;
             document.getElementById('sidebar-scope-division').textContent = `Division: ${filterState.division === 'ALL' ? 'All Divisions' : filterState.division}`;
@@ -746,6 +1025,9 @@
             if (filterState.circle !== 'ALL') chips.push({ key: 'circle', label: `Circle: ${filterState.circle}` });
             if (filterState.division !== 'ALL') chips.push({ key: 'division', label: `Division: ${filterState.division}` });
             if (filterState.subdiv !== 'ALL') chips.push({ key: 'subdiv', label: `Subdivision: ${filterState.subdiv}` });
+            filterState.cycles.forEach(v => chips.push({ key: 'cycle_val', val: v, label: `Cycle: ${v}` }));
+            filterState.loads.forEach(v => chips.push({ key: 'load_val', val: v, label: `Load: ${v}` }));
+            filterState.tarrifs.forEach(v => chips.push({ key: 'tarrif_val', val: v, label: `Tarrif: ${v}` }));
             if (filterState.month !== 'ALL') chips.push({ key: 'month', label: `Fault Began: ${filterState.month}` });
             if (filterState.streak !== 'ALL') chips.push({ key: 'streak', label: `Streak: ${filterState.streak}` });
 
@@ -770,10 +1052,22 @@
                     } else if (ch.key === 'division') {
                         filterState.division = 'ALL';
                         filterState.subdiv = 'ALL';
+                    } else if (ch.key === 'cycle_val') {
+                        toggleMultiOptionValue('cycle', ch.val);
+                        renderMultiCheckboxList('cycle', document.getElementById('cycle-multi-search')?.value || '');
+                        return;
+                    } else if (ch.key === 'load_val') {
+                        toggleMultiOptionValue('load', ch.val);
+                        renderMultiCheckboxList('load', document.getElementById('load-multi-search')?.value || '');
+                        return;
+                    } else if (ch.key === 'tarrif_val') {
+                        toggleMultiOptionValue('tarrif', ch.val);
+                        renderMultiCheckboxList('tarrif', document.getElementById('tarrif-multi-search')?.value || '');
+                        return;
                     } else {
                         filterState[ch.key] = 'ALL';
                     }
-                    populateJurisdictionDropdowns();
+                    populateAllFilterControls();
                     renderDashboard();
                 });
                 container.appendChild(btn);
@@ -784,7 +1078,7 @@
             filterState.circle = val;
             filterState.division = 'ALL';
             filterState.subdiv = 'ALL';
-            populateJurisdictionDropdowns();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -796,7 +1090,7 @@
                 const found = rd.divisions.find(d => d.division === val);
                 if (found) filterState.circle = found.circle;
             }
-            populateJurisdictionDropdowns();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -813,25 +1107,24 @@
                     filterState.circle = foundDiv.circle;
                 }
             }
-            populateJurisdictionDropdowns();
+            populateAllFilterControls();
             renderDashboard();
         }
 
         function toggleMonthCrossFilter(monthLabel) {
             filterState.month = (filterState.month === monthLabel) ? 'ALL' : monthLabel;
-            populateJurisdictionDropdowns();
+            populateAllFilterControls();
             renderDashboard();
         }
 
         function toggleStreakCrossFilter(streakLabel) {
             filterState.streak = (filterState.streak === streakLabel) ? 'ALL' : streakLabel;
-            populateJurisdictionDropdowns();
+            populateAllFilterControls();
             renderDashboard();
         }
 
         function toggleGeoBarDrilldown(barLabel) {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
-            // Check if barLabel is a division
             const isDiv = rd.divisions.some(d => d.division === barLabel);
             if (isDiv) {
                 if (filterState.division === barLabel) {
@@ -842,20 +1135,32 @@
                     return;
                 }
             } else {
-                // Subdivision bar clicked
                 filterState.subdiv = (filterState.subdiv === barLabel) ? 'ALL' : barLabel;
             }
-            populateJurisdictionDropdowns();
+            populateAllFilterControls();
             renderDashboard();
         }
 
         function resetAllFilters() {
-            filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', month: 'ALL', streak: 'ALL' };
-            const searchEl = document.getElementById('summary-table-search');
-            if (searchEl) searchEl.value = '';
-            populateJurisdictionDropdowns();
+            filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', cycles: [], loads: [], tarrifs: [], month: 'ALL', streak: 'ALL' };
+            ['load-multi-search', 'tarrif-multi-search', 'summary-table-search'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            populateAllFilterControls();
             renderDashboard();
             showToast('All filters reset to full UGVCL view');
+        }
+
+        function sortSmartOptions(countsMap) {
+            return Object.entries(countsMap)
+                .map(([value, count]) => ({ value, count }))
+                .sort((a, b) => {
+                    const na = parseFloat(a.value);
+                    const nb = parseFloat(b.value);
+                    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+                    return a.value.localeCompare(b.value);
+                });
         }
 
         function deriveReportFromExcelRows(rows) {
@@ -871,6 +1176,10 @@
             const circleMap = {};
             const divMap = {};
             const subdivSet = new Set();
+            const cycleCounts = {};
+            const loadCounts = {};
+            const tarrifCounts = {};
+
             const streakBuckets = {
                 '1 month (new)': 0,
                 '2–3 months': 0,
@@ -880,7 +1189,6 @@
                 '25 months (full window)': 0
             };
 
-            // Map Since Month (1..25) to the 25 months (Oct 2026 = 1, Sep 2026 = 2, ..., Oct 2024 = 25)
             const monthCountsByIndex = new Array(25).fill(0);
 
             let chronicCount = 0;
@@ -890,9 +1198,15 @@
                 const circle = String(r['CIRCLE_NAME'] || 'OTHER').trim();
                 const div = String(r['DIVISION_NAME'] || 'OTHER').trim();
                 const subdiv = String(r['SUBDIV_NAME'] || 'OTHER').trim();
+                const cycleVal = String(r['CYCLE'] ?? '').trim();
+                const loadVal = String(r['CONTRACT_LOAD'] ?? '').trim();
+                const tarrifVal = String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim();
                 const sinceMonths = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
 
-                // Index 24 is Oct 2026 (sinceMonths = 1), Index 0 is Oct 2024 (sinceMonths = 25)
+                if (cycleVal !== '') cycleCounts[cycleVal] = (cycleCounts[cycleVal] || 0) + 1;
+                if (loadVal !== '') loadCounts[loadVal] = (loadCounts[loadVal] || 0) + 1;
+                if (tarrifVal !== '') tarrifCounts[tarrifVal] = (tarrifCounts[tarrifVal] || 0) + 1;
+
                 const mIdx = 25 - sinceMonths;
                 if (mIdx >= 0 && mIdx < 25) monthCountsByIndex[mIdx] += 1;
 
@@ -973,6 +1287,14 @@
                 };
             }).sort((a, b) => b.count - a.count);
 
+            if (Object.keys(cycleCounts).length > 0) base.cycleOptions = sortSmartOptions(cycleCounts);
+            if (Object.keys(loadCounts).length > 0) base.loadOptions = sortSmartOptions(loadCounts);
+            if (Object.keys(tarrifCounts).length > 0) {
+                base.tarrifOptions = Object.entries(tarrifCounts)
+                    .map(([value, count]) => ({ value, count }))
+                    .sort((a, b) => b.count - a.count);
+            }
+
             return base;
         }
 
@@ -1023,10 +1345,10 @@
 
                     document.getElementById('sidebar-file-name').textContent = file.name;
                     document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Click Step 2 & Step 3 to save`;
-                    filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', month: 'ALL', streak: 'ALL' };
-                    populateJurisdictionDropdowns();
+                    filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', cycles: [], loads: [], tarrifs: [], month: 'ALL', streak: 'ALL' };
+                    populateAllFilterControls();
                     renderDashboard();
-                    showToast(`Updated all charts & summary table from ${file.name}!`);
+                    showToast(`Updated all charts & filters from ${file.name}!`);
                 } catch (err) {
                     console.error(err);
                     showToast('Error reading Excel file');
@@ -1035,7 +1357,6 @@
             reader.readAsArrayBuffer(file);
         }
 
-        // Deterministic slight organic curve weighting per Circle so each Circle has its own realistic monthly profile when raw rows aren't loaded
         function getCircleMonthlyWeights(circleName) {
             const profiles = {
                 'SABARMATI O&M': [0.85,0.88,0.90,0.92,0.90,0.92,0.94,0.95,0.96,0.98,1.00,1.02,1.04,1.05,1.06,1.08,1.05,1.04,1.02,1.01,1.00,0.99,0.98,0.98,0.97],
@@ -1046,6 +1367,28 @@
             return profiles[circleName] || new Array(25).fill(1);
         }
 
+        function computeMultiFieldFactor(rd) {
+            const totalBase = rd.kpis.faultyMeters || 42564;
+            let factor = 1;
+
+            if (filterState.cycles.length > 0) {
+                const cOpts = rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
+                const cSum = cOpts.filter(o => filterState.cycles.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, cSum / totalBase);
+            }
+            if (filterState.loads.length > 0) {
+                const lOpts = rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
+                const lSum = lOpts.filter(o => filterState.loads.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, lSum / totalBase);
+            }
+            if (filterState.tarrifs.length > 0) {
+                const tOpts = rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
+                const tSum = tOpts.filter(o => filterState.tarrifs.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, tSum / totalBase);
+            }
+            return factor;
+        }
+
         function getSlicedReportData() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
             const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
@@ -1053,7 +1396,9 @@
             // 1. If full raw Excel rows are loaded in memory, filter exact rows!
             if (sheetRows.length > 0) {
                 const hasAnyFilter = filterState.circle !== 'ALL' || filterState.division !== 'ALL' ||
-                    filterState.subdiv !== 'ALL' || filterState.month !== 'ALL' || filterState.streak !== 'ALL';
+                    filterState.subdiv !== 'ALL' || filterState.cycles.length > 0 ||
+                    filterState.loads.length > 0 || filterState.tarrifs.length > 0 ||
+                    filterState.month !== 'ALL' || filterState.streak !== 'ALL';
 
                 if (hasAnyFilter) {
                     const monthObj = rd.monthlyBegan.find(m => m.month === filterState.month);
@@ -1065,6 +1410,9 @@
                         if (filterState.circle !== 'ALL' && c !== filterState.circle) return false;
                         if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
                         if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
+                        if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
+                        if (filterState.loads.length > 0 && !filterState.loads.includes(String(r['CONTRACT_LOAD'] ?? '').trim())) return false;
+                        if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
                         const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
                         if (monthObj && sm !== monthObj.sinceMonths) return false;
                         if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
@@ -1098,7 +1446,7 @@
                 }
             }
 
-            // 2. Proportional + Circle-Weighted Calculation when using embedded Oct 2026 Summary Dataset
+            // 2. Proportional + Circle-Weighted + Multi-Field Calculation when using embedded Oct 2026 Summary Dataset
             let baseFaulty = rd.kpis.faultyMeters;
             let baseChronic = rd.kpis.chronic12Plus;
             let targetSubdivs = rd.kpis.subdivisionsAffected;
@@ -1168,6 +1516,11 @@
                 geoItems = rd.divisions.map(d => ({ label: d.division, count: d.count }));
             }
 
+            // Apply Multi-Field (CYCLE, CONTRACT_LOAD, TARRIF) factor
+            const multiFactor = computeMultiFieldFactor(rd);
+            baseFaulty = Math.round(baseFaulty * multiFactor);
+            baseChronic = Math.round(baseChronic * multiFactor);
+
             // Build exact monthly series that sums to `baseFaulty`!
             const weights = getCircleMonthlyWeights(activeCircleForWeights);
             const rawWeighted = rd.monthlyBegan.map((m, i) => m.count * weights[i]);
@@ -1178,18 +1531,17 @@
                 count: Math.round((rawWeighted[i] / rawSum) * baseFaulty)
             }));
 
-            // Fix any ±1 rounding drift so sum(monthlySeries) === baseFaulty
             const currentSum = monthlySeries.reduce((a, b) => a + b.count, 0);
             if (monthlySeries.length > 0 && baseFaulty > 0) {
                 monthlySeries[monthlySeries.length - 1].count = Math.max(0, monthlySeries[monthlySeries.length - 1].count + (baseFaulty - currentSum));
             }
 
             // Apply Month or Streak cross-filter if selected
-            let crossFactor = 1;
+            let crossFactor = multiFactor;
             if (filterState.month !== 'ALL') {
                 const selectedM = monthlySeries.find(m => m.month === filterState.month);
                 const mCount = selectedM ? selectedM.count : 0;
-                crossFactor = baseFaulty > 0 ? (mCount / baseFaulty) : 0;
+                crossFactor = baseFaulty > 0 ? multiFactor * (mCount / baseFaulty) : 0;
                 monthlySeries = monthlySeries.map(m => ({
                     ...m,
                     count: m.month === filterState.month ? mCount : 0
@@ -1202,11 +1554,10 @@
                         count: (m.sinceMonths >= stObj.minM && m.sinceMonths <= stObj.maxM) ? m.count : 0
                     }));
                     const stSum = monthlySeries.reduce((a, b) => a + b.count, 0);
-                    crossFactor = baseFaulty > 0 ? (stSum / baseFaulty) : 0;
+                    crossFactor = baseFaulty > 0 ? multiFactor * (stSum / baseFaulty) : 0;
                 }
             }
 
-            // Recompute streaks directly from monthlySeries so Chart 1 & Chart 2 are 100% consistent!
             const streaksSeries = rd.streaks.map(s => {
                 const sumForBucket = monthlySeries
                     .filter(m => m.sinceMonths >= s.minM && m.sinceMonths <= s.maxM)
@@ -1230,6 +1581,12 @@
                 count: Math.round(g.count * crossFactor)
             }));
 
+            const scaledCircles = rd.circles.map(c => ({
+                circle: c.circle,
+                faulty: Math.round(c.faulty * multiFactor),
+                chronic: Math.round(c.chronic * multiFactor)
+            }));
+
             return {
                 reportPeriod: rd.reportPeriod,
                 kpis: {
@@ -1244,7 +1601,7 @@
                 },
                 monthlyBegan: monthlySeries,
                 streaks: streaksSeries,
-                circles: rd.circles,
+                circles: scaledCircles,
                 divisions: rd.divisions,
                 geoChartTitle: geoTitle,
                 geoItems: scaledGeoItems,
@@ -1257,6 +1614,9 @@
             if (filterState.circle !== 'ALL') parts.push(filterState.circle);
             if (filterState.division !== 'ALL') parts.push(filterState.division);
             if (filterState.subdiv !== 'ALL') parts.push(filterState.subdiv);
+            if (filterState.cycles.length > 0) parts.push(`Cycle(${filterState.cycles.join(',')})`);
+            if (filterState.loads.length > 0) parts.push(`Load(${filterState.loads.join(',')})`);
+            if (filterState.tarrifs.length > 0) parts.push(`Tarrif(${filterState.tarrifs.join(',')})`);
             if (filterState.month !== 'ALL') parts.push(`Began: ${filterState.month}`);
             if (filterState.streak !== 'ALL') parts.push(`Streak: ${filterState.streak}`);
             return parts.length > 0 ? parts.join(' → ') : 'All UGVCL';
@@ -1338,6 +1698,7 @@
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
             const totalBacklog = (getSlicedReportData().kpis.faultyMeters) || 1;
             const newRatio = rd.kpis.newThisMonth / (rd.kpis.faultyMeters || 1);
+            const multiFactor = computeMultiFieldFactor(rd);
 
             const rows = [];
             rd.divisions.forEach(d => {
@@ -1350,9 +1711,9 @@
                 if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
                     d.subdivDetails.forEach(sd => {
                         if (filterState.subdiv !== 'ALL' && sd.subdiv !== filterState.subdiv) return;
-                        const faulty = sd.count;
-                        const newM = sd.newCount !== undefined ? sd.newCount : Math.round(faulty * newRatio);
-                        const chronicM = sd.chronicCount !== undefined ? sd.chronicCount : Math.round(faulty * cChronicRate);
+                        const faulty = Math.round(sd.count * multiFactor);
+                        const newM = sd.newCount !== undefined ? Math.round(sd.newCount * multiFactor) : Math.round(faulty * newRatio);
+                        const chronicM = sd.chronicCount !== undefined ? Math.round(sd.chronicCount * multiFactor) : Math.round(faulty * cChronicRate);
                         rows.push({
                             circle: d.circle,
                             division: d.division,
@@ -1365,8 +1726,9 @@
                         });
                     });
                 } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
-                    const basePer = Math.floor(d.count / d.subdivs.length);
-                    let remainder = d.count - (basePer * d.subdivs.length);
+                    const scaledDivCount = Math.round(d.count * multiFactor);
+                    const basePer = Math.floor(scaledDivCount / d.subdivs.length);
+                    let remainder = scaledDivCount - (basePer * d.subdivs.length);
                     d.subdivs.forEach(sdName => {
                         const faulty = basePer + (remainder > 0 ? 1 : 0);
                         if (remainder > 0) remainder--;
@@ -1457,6 +1819,9 @@
                 'Circle Office': r.circle,
                 'Division': r.division,
                 'Subdivision': r.subdiv,
+                'Filter CYCLE': filterState.cycles.length ? filterState.cycles.join(', ') : 'All',
+                'Filter CONTRACT_LOAD': filterState.loads.length ? filterState.loads.join(', ') : 'All',
+                'Filter TARRIF': filterState.tarrifs.length ? filterState.tarrifs.join(', ') : 'All',
                 'Faulty Meters': r.faulty,
                 'New This Month (1 Mo)': r.newMonth,
                 'Chronic (12+ Months)': r.chronic,
@@ -1815,7 +2180,7 @@
                 a.download = 'index.html';
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('Downloaded lightweight index.html (~40 KB)! Upload to GitHub.');
+                showToast('Downloaded lightweight index.html (~45 KB)! Upload to GitHub.');
             } catch (err) {
                 console.error(err);
                 showToast('Error saving index.html');
