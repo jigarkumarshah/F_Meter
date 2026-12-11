@@ -32,7 +32,7 @@
         }
     </script>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300"><script id="custom-ui-script">window.__CUSTOM_UI_CONFIG__ = {"title":"F Meter UGVCL","subtitle":"10.12.2026 Sheet","tab1Label":"Data Sheet View","tab2Label":"Charts & Visuals","defaultTab":"meters","chartGroupCol":"CIRCLE_NAME","chartMetricCol":"Since Month","chartStyle":"bars"};</script>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300"><script id="custom-ui-script">window.__CUSTOM_UI_CONFIG__ = {"title":"F Meter UGVCL","subtitle":"10.12.2026 Sheet","tab1Label":"Data Sheet View","tab2Label":"Charts & Visuals","defaultTab":"analytics","chartGroupCol":"CIRCLE_NAME","chartMetricCol":"Since Month","chartStyle":"bars"};</script>
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -61,11 +61,7 @@
 
                 <!-- Navigation Links -->
                 <nav class="flex md:flex-col gap-2 overflow-x-auto pb-2 md:pb-0">
-                    <button onclick="switchTab('meters')" id="nav-meters" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap transition bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="table-2" aria-hidden="true" class="lucide lucide-table-2 w-4 h-4"><path d="M3 9h18"></path><path d="M9 3v18"></path><rect x="3" y="3" width="18" height="18" rx="2"></rect></svg>
-                        <span id="nav-meters-label">Data Sheet View</span>
-                    </button>
-                    <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <button onclick="switchTab('analytics')" id="nav-analytics" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap transition bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-3" aria-hidden="true" class="lucide lucide-bar-chart-3 w-4 h-4"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
                         <span id="nav-analytics-label">Charts &amp; Visuals</span>
                     </button>
@@ -198,84 +194,8 @@
                 </div>
             </section>
 
-            <!-- TAB 1: TABLE VIEW -->
-            <div id="view-meters" class="space-y-6">
-                <div class="flex flex-col gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div id="dynamic-filter-pills" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0"><button onclick="applyDynamicFilter('All')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition whitespace-nowrap">All (42,565)</button><button onclick="applyDynamicFilter('HIMMATNAGAR O&amp;M')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-500 transition whitespace-nowrap">HIMMATNAGAR O&amp;M</button><button onclick="applyDynamicFilter('MEHSANA O&amp;M')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-500 transition whitespace-nowrap">MEHSANA O&amp;M</button><button onclick="applyDynamicFilter('PALANPUR O&amp;M')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-500 transition whitespace-nowrap">PALANPUR O&amp;M</button><button onclick="applyDynamicFilter('SABARMATI O&amp;M')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-500 transition whitespace-nowrap">SABARMATI O&amp;M</button><button onclick="applyDynamicFilter('Grand Total')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-500 transition whitespace-nowrap">Grand Total</button></div>
-                        <div class="relative w-full sm:w-64 shrink-0">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
-                            <input type="text" id="search-input" oninput="renderDynamicTable()" placeholder="Search any column..." class="w-full pl-9 pr-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-850 border border-transparent focus:border-indigo-500 outline-none text-xs">
-                        </div>
-                    </div>
-
-                    <!-- Multi-Choice Filters based upon Table Values -->
-                    <div id="multi-select-filters-bar" class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Field Filters:</span>
-
-                        <!-- CYCLE Multi-Choice Filter -->
-                        <div class="relative" id="cycle-filter-wrapper">
-                            <button type="button" onclick="toggleMultiFilterMenu('cycle')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-500 text-xs font-semibold flex items-center gap-2 transition">
-                                <span id="cycle-filter-label">CYCLE: All</span>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-slate-400"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <div id="cycle-filter-menu" class="hidden absolute left-0 mt-2 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-50 p-3">
-                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                    <span class="text-[11px] font-bold uppercase text-slate-400">CYCLE (Multiple Choice)</span>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" onclick="selectAllMultiFilter('cycle')" class="text-[11px] font-semibold text-emerald-500 hover:underline">All</button>
-                                        <button type="button" onclick="clearMultiFilter('cycle')" class="text-[11px] font-semibold text-indigo-500 hover:underline">Clear</button>
-                                    </div>
-                                </div>
-                                <div id="cycle-filter-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 220px;"></div>
-                            </div>
-                        </div>
-
-                        <!-- CONTRACT_LOAD Multi-Choice Filter -->
-                        <div class="relative" id="load-filter-wrapper">
-                            <button type="button" onclick="toggleMultiFilterMenu('load')" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-500 text-xs font-semibold flex items-center gap-2 transition">
-                                <span id="load-filter-label">CONTRACT_LOAD: All</span>
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 text-slate-400"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <div id="load-filter-menu" class="hidden absolute left-0 mt-2 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-50 p-3">
-                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                    <span class="text-[11px] font-bold uppercase text-slate-400">CONTRACT_LOAD</span>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" onclick="selectAllMultiFilter('load')" class="text-[11px] font-semibold text-emerald-500 hover:underline">All</button>
-                                        <button type="button" onclick="clearMultiFilter('load')" class="text-[11px] font-semibold text-indigo-500 hover:underline">Clear</button>
-                                    </div>
-                                </div>
-                                <input type="text" id="load-option-search" oninput="filterLoadOptionsList()" placeholder="Search load value..." class="w-full px-2.5 py-1.5 mb-2 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
-                                <div id="load-filter-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 220px;"></div>
-                            </div>
-                        </div>
-
-                        <!-- Active Selection Badges & Clear All -->
-                        <div id="active-multi-badges" class="flex flex-wrap items-center gap-1.5"></div>
-                        <button type="button" id="clear-all-multi-filters-btn" onclick="clearAllMultiFilters()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-xs font-semibold transition">
-                            Reset Filters
-                        </button>
-                    </div>
-                </div>
-
-                <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead id="dynamic-table-head">
-                <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    <th class="py-3.5 px-4 whitespace-nowrap">CIRCLE_NAME</th><th class="py-3.5 px-4 whitespace-nowrap">DIVISION_NAME</th><th class="py-3.5 px-4 whitespace-nowrap">SUBDIV_NAME</th><th class="py-3.5 px-4 whitespace-nowrap">CONSUMER_NO</th><th class="py-3.5 px-4 whitespace-nowrap">CONSUMER_NAME</th><th class="py-3.5 px-4 whitespace-nowrap">TARRIF</th><th class="py-3.5 px-4 whitespace-nowrap">CYCLE</th><th class="py-3.5 px-4 whitespace-nowrap">CONTRACT_LOAD</th><th class="py-3.5 px-4 whitespace-nowrap">Since Month</th>
-                </tr>
-            </thead>
-                            <tbody id="meter-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
-                <tr><td colspan="9" class="py-10 text-center text-sm text-slate-500">Loading workbook data...</td></tr>
-            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
             <!-- TAB 2: CHARTS -->
-            <div id="view-analytics" class="hidden space-y-6">
+            <div id="view-analytics" class="space-y-6">
                 <!-- Interactive Chart Controls Bar -->
                 <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-3">
@@ -444,22 +364,9 @@
                     <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Sidebar Subtitle</label>
                     <input type="text" id="cfg-subtitle" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Menu Tab 1 Name</label>
-                        <input type="text" id="cfg-tab1" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Menu Tab 2 Name</label>
-                        <input type="text" id="cfg-tab2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
-                    </div>
-                </div>
                 <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Default Opening Tab</label>
-                    <select id="cfg-default-tab" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
-                        <option value="meters">Tab 1 (Table / Data View)</option>
-                        <option value="analytics">Tab 2 (Charts &amp; Visuals View)</option>
-                    </select>
+                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Charts Menu Tab Name</label>
+                    <input type="text" id="cfg-tab2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none border border-transparent focus:border-indigo-500">
                 </div>
                 <div class="pt-2 flex justify-end gap-2">
                     <button type="button" onclick="closeCustomizeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
@@ -475,7 +382,7 @@
             subtitle: '10.12.2026 Sheet',
             tab1Label: 'Data Sheet View',
             tab2Label: 'Charts & Visuals',
-            defaultTab: 'meters',
+            defaultTab: 'analytics',
             chartGroupCol: '',
             chartMetricCol: '',
             chartStyle: 'bars'
@@ -494,25 +401,13 @@
             },
             activeSheet: '10.12.2026 Log',
             activeFilterCol: 'Substation / Division',
-            activeFilterVal: 'All',
-            selectedCycles: [],
-            selectedLoads: []
+            activeFilterVal: 'All'
         };
 
         document.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
             document.getElementById('theme-toggle').addEventListener('click', () => {
                 document.documentElement.classList.toggle('dark');
-            });
-            document.addEventListener('click', (e) => {
-                const cycleWrap = document.getElementById('cycle-filter-wrapper');
-                const loadWrap = document.getElementById('load-filter-wrapper');
-                if (cycleWrap && !cycleWrap.contains(e.target)) {
-                    document.getElementById('cycle-filter-menu')?.classList.add('hidden');
-                }
-                if (loadWrap && !loadWrap.contains(e.target)) {
-                    document.getElementById('load-filter-menu')?.classList.add('hidden');
-                }
             });
             setupCustomizeForm();
             await tryLoadExternalGzipData();
@@ -531,8 +426,6 @@
                 const parsed = JSON.parse(jsonStr);
                 if (parsed && parsed.sheets) {
                     workbookState = parsed;
-                    workbookState.selectedCycles = Array.isArray(parsed.selectedCycles) ? parsed.selectedCycles : [];
-                    workbookState.selectedLoads = Array.isArray(parsed.selectedLoads) ? parsed.selectedLoads : [];
                     if (!window.__CUSTOM_UI_CONFIG__ && parsed.uiConfig) {
                         uiConfig = { ...uiConfig, ...parsed.uiConfig };
                     }
@@ -545,17 +438,15 @@
             document.getElementById('header-main-title').textContent = uiConfig.title;
             const subEl = document.getElementById('sidebar-subtitle');
             if (subEl) subEl.textContent = uiConfig.subtitle;
-            document.getElementById('nav-meters-label').textContent = uiConfig.tab1Label;
-            document.getElementById('nav-analytics-label').textContent = uiConfig.tab2Label;
-            switchTab(uiConfig.defaultTab || 'meters');
+            const navAnalyticsLabel = document.getElementById('nav-analytics-label');
+            if (navAnalyticsLabel) navAnalyticsLabel.textContent = uiConfig.tab2Label;
+            switchTab('analytics');
         }
 
         function openCustomizeModal() {
             document.getElementById('cfg-title').value = uiConfig.title;
             document.getElementById('cfg-subtitle').value = uiConfig.subtitle;
-            document.getElementById('cfg-tab1').value = uiConfig.tab1Label;
             document.getElementById('cfg-tab2').value = uiConfig.tab2Label;
-            document.getElementById('cfg-default-tab').value = uiConfig.defaultTab;
             const modal = document.getElementById('customize-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -572,9 +463,8 @@
                 e.preventDefault();
                 uiConfig.title = document.getElementById('cfg-title').value.trim() || uiConfig.title;
                 uiConfig.subtitle = document.getElementById('cfg-subtitle').value.trim() || uiConfig.subtitle;
-                uiConfig.tab1Label = document.getElementById('cfg-tab1').value.trim() || uiConfig.tab1Label;
                 uiConfig.tab2Label = document.getElementById('cfg-tab2').value.trim() || uiConfig.tab2Label;
-                uiConfig.defaultTab = document.getElementById('cfg-default-tab').value;
+                uiConfig.defaultTab = 'analytics';
                 workbookState.uiConfig = uiConfig;
                 applyUIConfig();
                 closeCustomizeModal();
@@ -583,16 +473,13 @@
         }
 
         function switchTab(tabName) {
-            ['meters', 'analytics'].forEach(view => {
-                document.getElementById(`view-${view}`).classList.add('hidden');
-                const navBtn = document.getElementById(`nav-${view}`);
-                navBtn.classList.remove('bg-indigo-50', 'dark:bg-indigo-500/10', 'text-indigo-600', 'dark:text-indigo-400');
-                navBtn.classList.add('text-slate-600', 'dark:text-slate-400');
-            });
-            document.getElementById(`view-${tabName}`).classList.remove('hidden');
-            const activeBtn = document.getElementById(`nav-${tabName}`);
-            activeBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
-            activeBtn.classList.add('bg-indigo-50', 'dark:bg-indigo-500/10', 'text-indigo-600', 'dark:text-indigo-400');
+            const analyticsView = document.getElementById('view-analytics');
+            if (analyticsView) analyticsView.classList.remove('hidden');
+            const activeBtn = document.getElementById('nav-analytics');
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+                activeBtn.classList.add('bg-indigo-50', 'dark:bg-indigo-500/10', 'text-indigo-600', 'dark:text-indigo-400');
+            }
         }
 
         function handleExcelUpload(event) {
@@ -637,8 +524,6 @@
                     workbookState.sheets = parsedSheets;
                     workbookState.activeSheet = validNames[0];
                     workbookState.activeFilterVal = 'All';
-                    workbookState.selectedCycles = [];
-                    workbookState.selectedLoads = [];
 
                     document.getElementById('sidebar-file-name').textContent = file.name;
                     document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Now click Step 2 & Step 3`;
@@ -678,8 +563,6 @@
         function selectWorkbookSheet(sheetName) {
             workbookState.activeSheet = sheetName;
             workbookState.activeFilterVal = 'All';
-            workbookState.selectedCycles = [];
-            workbookState.selectedLoads = [];
             renderSheetTabs();
             loadActiveSheet();
         }
@@ -691,20 +574,6 @@
                 Object.keys(rows[i]).forEach(k => set.add(k));
             }
             return Array.from(set);
-        }
-
-        function findColumnCaseInsensitive(headers, targetName) {
-            const target = targetName.trim().toLowerCase();
-            return headers.find(h => String(h).trim().toLowerCase() === target) || null;
-        }
-
-        function sortValuesSmart(values) {
-            return [...values].sort((a, b) => {
-                const na = parseFloat(a);
-                const nb = parseFloat(b);
-                if (!isNaN(na) && !isNaN(nb)) return na - nb;
-                return String(a).localeCompare(String(b));
-            });
         }
 
         function loadActiveSheet() {
@@ -726,294 +595,8 @@
             }
 
             workbookState.activeFilterCol = bestFilterCol;
-            renderFilterPills(rows, bestFilterCol);
-            renderMultiSelectFilters(rows, headers);
             renderDynamicKPIs(rows, headers);
-            renderDynamicTable();
             renderDynamicCharts(rows, headers, bestFilterCol);
-        }
-
-        function buildCheckboxList(container, optionsList, type, selectedList) {
-            if (!container) return;
-            container.innerHTML = '';
-            if (optionsList.length === 0) {
-                const empty = document.createElement('div');
-                empty.className = 'text-xs text-slate-400 px-2 py-1';
-                empty.textContent = 'No values found';
-                container.appendChild(empty);
-                return;
-            }
-            optionsList.forEach(val => {
-                const label = document.createElement('label');
-                label.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-xs';
-
-                const left = document.createElement('div');
-                left.className = 'flex items-center gap-2 truncate';
-
-                const cb = document.createElement('input');
-                cb.type = 'checkbox';
-                cb.value = val;
-                cb.checked = selectedList.includes(val);
-                cb.className = 'rounded text-indigo-600 focus:ring-indigo-500';
-                cb.addEventListener('change', () => toggleMultiFilterValue(type, val));
-
-                const span = document.createElement('span');
-                span.className = 'font-mono truncate';
-                span.textContent = val;
-
-                left.appendChild(cb);
-                left.appendChild(span);
-                label.appendChild(left);
-
-                const countBadge = document.createElement('span');
-                countBadge.className = 'text-[10px] font-mono text-slate-400 shrink-0';
-                const countsMap = type === 'cycle' ? workbookState.cycleCounts : workbookState.loadCounts;
-                if (countsMap && countsMap[val] !== undefined) {
-                    countBadge.textContent = countsMap[val].toLocaleString();
-                }
-                label.appendChild(countBadge);
-
-                container.appendChild(label);
-            });
-        }
-
-        function renderMultiSelectFilters(rows, headers) {
-            const bar = document.getElementById('multi-select-filters-bar');
-            const cycleCol = findColumnCaseInsensitive(headers, 'CYCLE');
-            const loadCol = findColumnCaseInsensitive(headers, 'CONTRACT_LOAD');
-
-            workbookState.cycleColName = cycleCol;
-            workbookState.loadColName = loadCol;
-
-            const cycleWrap = document.getElementById('cycle-filter-wrapper');
-            const loadWrap = document.getElementById('load-filter-wrapper');
-
-            if (!cycleCol && !loadCol) {
-                if (bar) bar.classList.add('hidden');
-                return;
-            }
-            if (bar) bar.classList.remove('hidden');
-
-            if (cycleCol) {
-                cycleWrap.classList.remove('hidden');
-                const cycleCounts = {};
-                rows.forEach(r => {
-                    const v = String(r[cycleCol] ?? '').trim();
-                    if (v !== '') cycleCounts[v] = (cycleCounts[v] || 0) + 1;
-                });
-                const uniqueCycles = sortValuesSmart(Object.keys(cycleCounts));
-                workbookState.allCycleOptions = uniqueCycles;
-                workbookState.cycleCounts = cycleCounts;
-                buildCheckboxList(
-                    document.getElementById('cycle-filter-options'),
-                    uniqueCycles,
-                    'cycle',
-                    workbookState.selectedCycles || []
-                );
-            } else {
-                cycleWrap.classList.add('hidden');
-            }
-
-            if (loadCol) {
-                loadWrap.classList.remove('hidden');
-                const loadCounts = {};
-                rows.forEach(r => {
-                    const v = String(r[loadCol] ?? '').trim();
-                    if (v !== '') loadCounts[v] = (loadCounts[v] || 0) + 1;
-                });
-                const uniqueLoads = sortValuesSmart(Object.keys(loadCounts));
-                workbookState.allLoadOptions = uniqueLoads;
-                workbookState.loadCounts = loadCounts;
-                buildCheckboxList(
-                    document.getElementById('load-filter-options'),
-                    uniqueLoads,
-                    'load',
-                    workbookState.selectedLoads || []
-                );
-            } else {
-                loadWrap.classList.add('hidden');
-            }
-
-            updateMultiFilterLabels();
-        }
-
-        function filterLoadOptionsList() {
-            const q = (document.getElementById('load-option-search')?.value || '').toLowerCase().trim();
-            const allOpts = workbookState.allLoadOptions || [];
-            const filtered = q ? allOpts.filter(v => v.toLowerCase().includes(q)) : allOpts;
-            buildCheckboxList(
-                document.getElementById('load-filter-options'),
-                filtered,
-                'load',
-                workbookState.selectedLoads || []
-            );
-        }
-
-        function toggleMultiFilterMenu(type) {
-            const targetId = type === 'cycle' ? 'cycle-filter-menu' : 'load-filter-menu';
-            const otherId = type === 'cycle' ? 'load-filter-menu' : 'cycle-filter-menu';
-            document.getElementById(otherId)?.classList.add('hidden');
-            document.getElementById(targetId)?.classList.toggle('hidden');
-        }
-
-        function toggleMultiFilterValue(type, val) {
-            if (type === 'cycle') {
-                workbookState.selectedCycles = workbookState.selectedCycles || [];
-                const idx = workbookState.selectedCycles.indexOf(val);
-                if (idx >= 0) workbookState.selectedCycles.splice(idx, 1);
-                else workbookState.selectedCycles.push(val);
-            } else {
-                workbookState.selectedLoads = workbookState.selectedLoads || [];
-                const idx = workbookState.selectedLoads.indexOf(val);
-                if (idx >= 0) workbookState.selectedLoads.splice(idx, 1);
-                else workbookState.selectedLoads.push(val);
-            }
-            updateMultiFilterLabels();
-            renderDynamicTable();
-        }
-
-        function selectAllMultiFilter(type) {
-            if (type === 'cycle') {
-                workbookState.selectedCycles = [...(workbookState.allCycleOptions || [])];
-                buildCheckboxList(
-                    document.getElementById('cycle-filter-options'),
-                    workbookState.allCycleOptions || [],
-                    'cycle',
-                    workbookState.selectedCycles
-                );
-            } else {
-                workbookState.selectedLoads = [...(workbookState.allLoadOptions || [])];
-                filterLoadOptionsList();
-            }
-            updateMultiFilterLabels();
-            renderDynamicTable();
-        }
-
-        function clearMultiFilter(type) {
-            if (type === 'cycle') {
-                workbookState.selectedCycles = [];
-                buildCheckboxList(
-                    document.getElementById('cycle-filter-options'),
-                    workbookState.allCycleOptions || [],
-                    'cycle',
-                    []
-                );
-            } else {
-                workbookState.selectedLoads = [];
-                if (document.getElementById('load-option-search')) document.getElementById('load-option-search').value = '';
-                buildCheckboxList(
-                    document.getElementById('load-filter-options'),
-                    workbookState.allLoadOptions || [],
-                    'load',
-                    []
-                );
-            }
-            updateMultiFilterLabels();
-            renderDynamicTable();
-        }
-
-        function clearAllMultiFilters() {
-            clearMultiFilter('cycle');
-            clearMultiFilter('load');
-        }
-
-        function updateMultiFilterLabels() {
-            const cycles = workbookState.selectedCycles || [];
-            const loads = workbookState.selectedLoads || [];
-            const cycleLabel = document.getElementById('cycle-filter-label');
-            const loadLabel = document.getElementById('load-filter-label');
-            const clearBtn = document.getElementById('clear-all-multi-filters-btn');
-            const badgesContainer = document.getElementById('active-multi-badges');
-
-            if (cycleLabel) {
-                cycleLabel.textContent = cycles.length === 0
-                    ? 'CYCLE: All'
-                    : cycles.length <= 4
-                        ? `CYCLE: ${cycles.join(', ')}`
-                        : `CYCLE: ${cycles.length} selected`;
-            }
-            if (loadLabel) {
-                loadLabel.textContent = loads.length === 0
-                    ? 'CONTRACT_LOAD: All'
-                    : loads.length <= 3
-                        ? `CONTRACT_LOAD: ${loads.join(', ')}`
-                        : `CONTRACT_LOAD: ${loads.length} selected`;
-            }
-
-            if (badgesContainer) {
-                badgesContainer.innerHTML = '';
-                cycles.forEach(c => {
-                    const chip = document.createElement('span');
-                    chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[11px] font-semibold';
-                    chip.textContent = `Cycle: ${c} ×`;
-                    chip.style.cursor = 'pointer';
-                    chip.title = 'Click to remove';
-                    chip.addEventListener('click', () => {
-                        toggleMultiFilterValue('cycle', c);
-                        buildCheckboxList(
-                            document.getElementById('cycle-filter-options'),
-                            workbookState.allCycleOptions || [],
-                            'cycle',
-                            workbookState.selectedCycles
-                        );
-                    });
-                    badgesContainer.appendChild(chip);
-                });
-                loads.forEach(l => {
-                    const chip = document.createElement('span');
-                    chip.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 text-[11px] font-semibold';
-                    chip.textContent = `Load: ${l} ×`;
-                    chip.style.cursor = 'pointer';
-                    chip.title = 'Click to remove';
-                    chip.addEventListener('click', () => {
-                        toggleMultiFilterValue('load', l);
-                        filterLoadOptionsList();
-                    });
-                    badgesContainer.appendChild(chip);
-                });
-            }
-
-            if (clearBtn) {
-                if (cycles.length > 0 || loads.length > 0) clearBtn.classList.remove('hidden');
-                else clearBtn.classList.add('hidden');
-            }
-        }
-
-        function renderFilterPills(rows, filterCol) {
-            const container = document.getElementById('dynamic-filter-pills');
-            if (!filterCol) {
-                container.innerHTML = `<span class="text-xs font-medium text-slate-400">Showing ${rows.length.toLocaleString()} rows</span>`;
-                return;
-            }
-            const uniqueVals = [...new Set(rows.map(r => String(r[filterCol] ?? '').trim()).filter(Boolean))];
-            container.innerHTML = '';
-
-            const allBtn = document.createElement('button');
-            allBtn.type = 'button';
-            allBtn.textContent = `All (${rows.length.toLocaleString()})`;
-            allBtn.className = workbookState.activeFilterVal === 'All'
-                ? 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition whitespace-nowrap'
-                : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-500 transition whitespace-nowrap';
-            allBtn.addEventListener('click', () => applyDynamicFilter('All'));
-            container.appendChild(allBtn);
-
-            uniqueVals.forEach(val => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.textContent = val;
-                btn.className = workbookState.activeFilterVal === val
-                    ? 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition whitespace-nowrap'
-                    : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:border-indigo-500 transition whitespace-nowrap';
-                btn.addEventListener('click', () => applyDynamicFilter(val));
-                container.appendChild(btn);
-            });
-        }
-
-        function applyDynamicFilter(val) {
-            workbookState.activeFilterVal = val;
-            const rows = workbookState.sheets[workbookState.activeSheet] || [];
-            renderFilterPills(rows, workbookState.activeFilterCol);
-            renderDynamicTable();
         }
 
         function renderDynamicKPIs(rows, headers) {
@@ -1059,54 +642,6 @@
                 </div>
             `).join('');
             lucide.createIcons();
-        }
-
-        function renderDynamicTable() {
-            const rows = workbookState.sheets[workbookState.activeSheet] || [];
-            const thead = document.getElementById('dynamic-table-head');
-            const tbody = document.getElementById('meter-table-body');
-            if (rows.length === 0) return;
-
-            const headers = getSheetHeaders(rows);
-            thead.innerHTML = `
-                <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-850/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    ${headers.map(h => `<th class="py-3.5 px-4 whitespace-nowrap">${h}</th>`).join('')}
-                </tr>
-            `;
-
-            const query = document.getElementById('search-input').value.toLowerCase().trim();
-            const selectedCycles = workbookState.selectedCycles || [];
-            const selectedLoads = workbookState.selectedLoads || [];
-            const cycleCol = workbookState.cycleColName || findColumnCaseInsensitive(headers, 'CYCLE');
-            const loadCol = workbookState.loadColName || findColumnCaseInsensitive(headers, 'CONTRACT_LOAD');
-
-            const filtered = rows.filter(r => {
-                const matchFilter = !workbookState.activeFilterCol || workbookState.activeFilterVal === 'All' ||
-                    String(r[workbookState.activeFilterCol] ?? '').trim() === workbookState.activeFilterVal;
-                const matchCycle = !cycleCol || selectedCycles.length === 0 ||
-                    selectedCycles.includes(String(r[cycleCol] ?? '').trim());
-                const matchLoad = !loadCol || selectedLoads.length === 0 ||
-                    selectedLoads.includes(String(r[loadCol] ?? '').trim());
-                const matchQuery = !query || headers.some(h => String(r[h] ?? '').toLowerCase().includes(query));
-                return matchFilter && matchCycle && matchLoad && matchQuery;
-            });
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="${headers.length}" class="py-10 text-center text-sm text-slate-500">No matching rows found.</td></tr>`;
-                return;
-            }
-
-            const displayRows = filtered.slice(0, 500);
-            tbody.innerHTML = displayRows.map(row => `
-                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-850/60 transition">
-                    ${headers.map((h, idx) => {
-                        const val = row[h] !== undefined && row[h] !== '' ? row[h] : '—';
-                        const isNum = typeof val === 'number' || (!isNaN(parseFloat(String(val).replace(/,/g, ''))) && isFinite(String(val).replace(/,/g, '')));
-                        const style = idx === 0 ? 'font-semibold text-indigo-500' : isNum ? 'font-mono text-xs' : 'text-xs sm:text-sm';
-                        return `<td class="py-3.5 px-4 whitespace-nowrap ${style}">${val}</td>`;
-                    }).join('')}
-                </tr>
-            `).join('') + (filtered.length > 500 ? `<tr><td colspan="${headers.length}" class="py-4 text-center text-xs text-slate-400">Showing first 500 of ${filtered.length.toLocaleString()} matching rows. Use Search or Filter to narrow down.</td></tr>` : '');
         }
 
         function updateChartSelections() {
@@ -1287,10 +822,6 @@
                 const oldCfg = clone.querySelector('#custom-ui-script');
                 if (oldCfg) oldCfg.remove();
 
-                const clonedTbody = clone.querySelector('#meter-table-body');
-                if (clonedTbody) {
-                    clonedTbody.innerHTML = '<tr><td colspan="9" class="py-10 text-center text-sm text-slate-500">Loading workbook data...</td></tr>';
-                }
                 clone.querySelectorAll('head style').forEach(s => {
                     if (s.textContent.includes('tailwindcss')) s.remove();
                 });
@@ -1302,8 +833,7 @@
                 const body = clone.querySelector('body');
                 body.insertBefore(cfgScript, body.firstChild);
 
-                const fullHtml = '<!DOCTYPE html>
-' + clone.outerHTML;
+                const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
                 const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -1311,7 +841,7 @@
                 a.download = 'index.html';
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('Downloaded lightweight index.html (~40 KB)! Upload to GitHub.');
+                showToast('Downloaded lightweight index.html (~35 KB)! Upload to GitHub.');
             } catch (err) {
                 console.error(err);
                 showToast('Error saving index.html');
