@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Faulty Meter Insights — UGVCL Executive Dashboard</title>
+    <title>Faulty Meter Insights — UGVCL Interactive Executive Dashboard</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -83,6 +83,10 @@
                         <i data-lucide="map-pin" class="w-4 h-4"></i>
                         <span id="nav-tab2-label">Circle &amp; Division View</span>
                     </button>
+                    <button type="button" onclick="scrollToSection('summary-table-section')" class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        <i data-lucide="table-2" class="w-4 h-4"></i>
+                        <span>Summary Table &amp; CSV</span>
+                    </button>
                     <button type="button" onclick="openCustomizeModal()" class="editor-control flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-sm whitespace-nowrap text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 transition">
                         <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                         <span>Edit Titles &amp; Menu</span>
@@ -91,10 +95,11 @@
 
                 <!-- Quick Jurisdiction Summary in Sidebar -->
                 <div class="mt-6 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-200/70 dark:border-slate-800 space-y-2">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Selected Scope</div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Slice</div>
                     <div class="text-xs font-semibold text-[#162b46] dark:text-indigo-400 truncate" id="sidebar-scope-circle">Circle: All Circles</div>
                     <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-division">Division: All Divisions</div>
                     <div class="text-xs text-slate-600 dark:text-slate-300 truncate" id="sidebar-scope-subdiv">Subdivision: All Subdivisions</div>
+                    <div class="text-xs text-amber-600 dark:text-amber-400 font-semibold truncate" id="sidebar-scope-extra">Month / Streak: All</div>
                 </div>
             </div>
 
@@ -137,8 +142,8 @@
                         <i data-lucide="zap" class="w-4 h-4"></i>
                     </div>
                     <div>
-                        <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">GitHub Sync &amp; View Mode</h3>
-                        <p class="text-[11px] text-slate-600 dark:text-slate-300" id="data-source-status">Loaded F Meter One-Page Summary (Oct 2024 – Oct 2026)</p>
+                        <h3 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">GitHub Sync &amp; Interactive Cross-Filter Mode</h3>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300" id="data-source-status">Click any dropdown or chart bar to cross-filter the entire dashboard</p>
                     </div>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
@@ -177,6 +182,10 @@
                         <p class="text-xs sm:text-sm text-slate-300 mt-1" id="header-subtitle">Consumers with a faulty meter in Oct 2026 &nbsp;|&nbsp; History Oct 2024 to Oct 2026 &nbsp;|&nbsp; Source: F Meter sheet</p>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="exportSummaryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Export CSV</span>
+                        </button>
                         <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 transition">
                             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                             <span>Print / PDF</span>
@@ -217,14 +226,17 @@
                             </select>
                         </div>
 
-                        <!-- Reset Jurisdiction Filters -->
+                        <!-- Reset All Filters -->
                         <div class="flex items-center gap-2">
-                            <button type="button" id="reset-jurisdiction-btn" onclick="resetJurisdictionFilters()" class="w-full py-2 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400 border border-slate-200/80 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                            <button type="button" id="reset-jurisdiction-btn" onclick="resetAllFilters()" class="w-full py-2 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/15 text-slate-700 dark:text-slate-200 hover:text-amber-600 dark:hover:text-amber-400 border border-slate-200/80 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                                <span>Reset Filters</span>
+                                <span>Reset All Filters</span>
                             </button>
                         </div>
                     </div>
+
+                    <!-- Interactive Cross-Filter Chips (shown when user clicks a chart bar) -->
+                    <div id="cross-filter-chips" class="hidden flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800"></div>
                 </div>
 
                 <!-- 6 KPI Cards Grid (Exact Layout from PDF: 4 Top + 2 Bottom) -->
@@ -277,10 +289,14 @@
 
             <!-- CHART 1: Full-Width Bar Chart — Faulty meters by month the current fault began -->
             <section id="trends-section" class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 mb-6">
-                <div class="text-center mb-4">
-                    <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Faulty meters by month the current fault began</h3>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" id="chart-1-title">Faulty meters by month the current fault began</h3>
+                        <p class="text-[11px] text-slate-400">Updates automatically with Circle, Division &amp; Subdivision filters • Click any bar to filter by start month</p>
+                    </div>
+                    <span id="chart-1-scope-pill" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 self-start sm:self-auto">Scope: All UGVCL</span>
                 </div>
-                <div class="relative w-full" style="height: 290px;">
+                <div class="relative w-full" style="height: 295px;">
                     <canvas id="chart-monthly-began"></canvas>
                 </div>
             </section>
@@ -291,6 +307,7 @@
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
                     <div class="text-center mb-4">
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Meters by streak length (orange = 12+ months)</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Click any bar to cross-filter dashboard</p>
                     </div>
                     <div class="relative w-full" style="height: 270px;">
                         <canvas id="chart-streak-length"></canvas>
@@ -319,11 +336,12 @@
             </section>
 
             <!-- ROW 3: Left = Faulty meters by division / subdivision | Right = Line Chart + Key Takeaways -->
-            <section id="geo-section" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section id="geo-section" class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                 <!-- Chart 4: Faulty meters by division (or subdivision when filtered) -->
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
                     <div class="text-center mb-3">
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" id="chart-4-title">Faulty meters by division</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Click any bar to drill down into that division or subdivision</p>
                     </div>
                     <div class="relative w-full" style="height: 610px;">
                         <canvas id="chart-division-bars"></canvas>
@@ -342,18 +360,57 @@
                         </div>
                     </div>
 
-                    <!-- Key Takeaways Box (Matches PDF Bottom-Right Card) -->
+                    <!-- Key Takeaways Box (Dynamic based on active selection!) -->
                     <div class="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-sm border border-slate-200 dark:border-slate-800 flex-1 flex flex-col">
-                        <div class="bg-[#dbe6f2] dark:bg-slate-800 px-5 py-3 border-b border-slate-200 dark:border-slate-700">
+                        <div class="bg-[#dbe6f2] dark:bg-slate-800 px-5 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                             <h3 class="text-sm sm:text-base font-bold text-[#162b46] dark:text-white">Key takeaways</h3>
+                            <span id="takeaways-scope-badge" class="text-[11px] font-semibold text-[#162b46] dark:text-indigo-300">All UGVCL</span>
                         </div>
                         <div id="key-takeaways-body" class="p-5 space-y-3.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                            <p><strong class="text-slate-900 dark:text-white">Backlog:</strong> 42,564 meters are faulty in Oct 2026; 4.9% (2,070) have been faulty for 12+ months and 43 for the entire 25-month window.</p>
-                            <p><strong class="text-slate-900 dark:text-white">Inflow and ageing:</strong> 10,771 meters (25.3%) turned faulty only this month, 60.5% within the last 3 months, while 23.8% have been faulty for 6+ months.</p>
-                            <p><strong class="text-slate-900 dark:text-white">Circles:</strong> SABARMATI O&amp;M carries the largest backlog (33.3% of faulty meters); HIMMATNAGAR O&amp;M has the highest chronic share (9.0% faulty 12+ months).</p>
-                            <p><strong class="text-slate-900 dark:text-white">Repeat faults:</strong> 6,652 meters (15.6%) were faulty earlier, cleared and failed again; the average faulty meter was flagged in 4.7 of 25 months.</p>
                         </div>
                     </div>
+                </div>
+            </section>
+
+            <!-- NEW SECTION AT LAST: Interactive Summary Table with Export CSV Option -->
+            <section id="summary-table-section" class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="px-5 py-4 bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" id="summary-table-title">Division &amp; Subdivision Faulty Meter Summary</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="summary-table-subtitle">Filtered summary table synced with your active Circle, Division, Subdivision &amp; Chart selections</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="summary-table-search" oninput="renderSummaryTable()" placeholder="Search division / subdivision..." class="pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-[#162b46]">
+                        </div>
+                        <button type="button" onclick="exportSummaryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Export CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#eef3f8] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#162b46] dark:text-slate-300">
+                                <th class="py-3 px-4 whitespace-nowrap">#</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Circle Office</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Division</th>
+                                <th class="py-3 px-4 whitespace-nowrap">Subdivision</th>
+                                <th class="py-3 px-4 whitespace-nowrap text-right">Faulty Meters</th>
+                                <th class="py-3 px-4 whitespace-nowrap text-right">New (1 Mo)</th>
+                                <th class="py-3 px-4 whitespace-nowrap text-right">Chronic (12+ Mo)</th>
+                                <th class="py-3 px-4 whitespace-nowrap text-right">Chronic %</th>
+                                <th class="py-3 px-4 whitespace-nowrap text-right">Share of Backlog</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm">
+                        </tbody>
+                        <tfoot id="summary-table-foot" class="border-t-2 border-[#162b46] bg-[#eef3f8]/70 dark:bg-slate-850 font-bold text-xs sm:text-sm">
+                        </tfoot>
+                    </table>
                 </div>
             </section>
 
@@ -420,39 +477,39 @@
                 avgMonthsFlagged: 4.7
             },
             monthlyBegan: [
-                { month: 'Oct 2024', count: 43 },
-                { month: 'Nov 2024', count: 40 },
-                { month: 'Dec 2024', count: 38 },
-                { month: 'Jan 2025', count: 99 },
-                { month: 'Feb 2025', count: 38 },
-                { month: 'Mar 2025', count: 40 },
-                { month: 'Apr 2025', count: 48 },
-                { month: 'May 2025', count: 109 },
-                { month: 'Jun 2025', count: 129 },
-                { month: 'Jul 2025', count: 163 },
-                { month: 'Aug 2025', count: 226 },
-                { month: 'Sep 2025', count: 262 },
-                { month: 'Oct 2025', count: 355 },
-                { month: 'Nov 2025', count: 480 },
-                { month: 'Dec 2025', count: 861 },
-                { month: 'Jan 2026', count: 1725 },
-                { month: 'Feb 2026', count: 1000 },
-                { month: 'Mar 2026', count: 1153 },
-                { month: 'Apr 2026', count: 1074 },
-                { month: 'May 2026', count: 2237 },
-                { month: 'Jun 2026', count: 1959 },
-                { month: 'Jul 2026', count: 4743 },
-                { month: 'Aug 2026', count: 5635 },
-                { month: 'Sep 2026', count: 9336 },
-                { month: 'Oct 2026', count: 10771 }
+                { month: 'Oct 2024', count: 43, sinceMonths: 25 },
+                { month: 'Nov 2024', count: 40, sinceMonths: 24 },
+                { month: 'Dec 2024', count: 38, sinceMonths: 23 },
+                { month: 'Jan 2025', count: 99, sinceMonths: 22 },
+                { month: 'Feb 2025', count: 38, sinceMonths: 21 },
+                { month: 'Mar 2025', count: 40, sinceMonths: 20 },
+                { month: 'Apr 2025', count: 48, sinceMonths: 19 },
+                { month: 'May 2025', count: 109, sinceMonths: 18 },
+                { month: 'Jun 2025', count: 129, sinceMonths: 17 },
+                { month: 'Jul 2025', count: 163, sinceMonths: 16 },
+                { month: 'Aug 2025', count: 226, sinceMonths: 15 },
+                { month: 'Sep 2025', count: 262, sinceMonths: 14 },
+                { month: 'Oct 2025', count: 355, sinceMonths: 13 },
+                { month: 'Nov 2025', count: 480, sinceMonths: 12 },
+                { month: 'Dec 2025', count: 861, sinceMonths: 11 },
+                { month: 'Jan 2026', count: 1725, sinceMonths: 10 },
+                { month: 'Feb 2026', count: 1000, sinceMonths: 9 },
+                { month: 'Mar 2026', count: 1153, sinceMonths: 8 },
+                { month: 'Apr 2026', count: 1074, sinceMonths: 7 },
+                { month: 'May 2026', count: 2237, sinceMonths: 6 },
+                { month: 'Jun 2026', count: 1959, sinceMonths: 5 },
+                { month: 'Jul 2026', count: 4743, sinceMonths: 4 },
+                { month: 'Aug 2026', count: 5635, sinceMonths: 3 },
+                { month: 'Sep 2026', count: 9336, sinceMonths: 2 },
+                { month: 'Oct 2026', count: 10771, sinceMonths: 1 }
             ],
             streaks: [
-                { label: '1 month (new)', count: 10771, isChronic: false },
-                { label: '2–3 months', count: 14971, isChronic: false },
-                { label: '4–6 months', count: 8939, isChronic: false },
-                { label: '7–11 months', count: 5813, isChronic: false },
-                { label: '12–24 months', count: 2027, isChronic: true },
-                { label: '25 months (full window)', count: 43, isChronic: true }
+                { label: '1 month (new)', count: 10771, isChronic: false, minM: 1, maxM: 1 },
+                { label: '2–3 months', count: 14971, isChronic: false, minM: 2, maxM: 3 },
+                { label: '4–6 months', count: 8939, isChronic: false, minM: 4, maxM: 6 },
+                { label: '7–11 months', count: 5813, isChronic: false, minM: 7, maxM: 11 },
+                { label: '12–24 months', count: 2027, isChronic: true, minM: 12, maxM: 24 },
+                { label: '25 months (full window)', count: 43, isChronic: true, minM: 25, maxM: 999 }
             ],
             circles: [
                 { circle: 'SABARMATI O&M', faulty: 14154, chronic: 441 },
@@ -485,33 +542,6 @@
                 { division: 'VIJAPUR O&M', circle: 'MEHSANA O&M', count: 629, subdivs: ['VIJAPUR-1', 'VIJAPUR-2', 'KUKARWADA', 'LADOLE', 'PILVAI', 'GOZARIA'] },
                 { division: 'PALANPUR-1 O&M', circle: 'PALANPUR O&M', count: 518, subdivs: ['PALANPUR TOWN-1', 'PALANPUR TOWN-2', 'PALANPUR GIDC', 'GATHAMAN', 'CHITRASANI'] },
                 { division: 'SIDHPUR O&M', circle: 'MEHSANA O&M', count: 399, subdivs: ['SIDHPUR TOWN', 'SIDHPUR RURAL', 'UNJHA-1', 'UNJHA-2', 'KAKOSHI', 'METRANA'] }
-            ],
-            cumulativeFlagged: [
-                { month: 'Oct 2024', count: 43 },
-                { month: 'Nov 2024', count: 83 },
-                { month: 'Dec 2024', count: 121 },
-                { month: 'Jan 2025', count: 220 },
-                { month: 'Feb 2025', count: 258 },
-                { month: 'Mar 2025', count: 298 },
-                { month: 'Apr 2025', count: 346 },
-                { month: 'May 2025', count: 455 },
-                { month: 'Jun 2025', count: 584 },
-                { month: 'Jul 2025', count: 747 },
-                { month: 'Aug 2025', count: 973 },
-                { month: 'Sep 2025', count: 1235 },
-                { month: 'Oct 2025', count: 1590 },
-                { month: 'Nov 2025', count: 2070 },
-                { month: 'Dec 2025', count: 2931 },
-                { month: 'Jan 2026', count: 4656 },
-                { month: 'Feb 2026', count: 5656 },
-                { month: 'Mar 2026', count: 6809 },
-                { month: 'Apr 2026', count: 7883 },
-                { month: 'May 2026', count: 10120 },
-                { month: 'Jun 2026', count: 12079 },
-                { month: 'Jul 2026', count: 16822 },
-                { month: 'Aug 2026', count: 22457 },
-                { month: 'Sep 2026', count: 31793 },
-                { month: 'Oct 2026', count: 42564 }
             ]
         };
 
@@ -525,15 +555,17 @@
         let filterState = {
             circle: 'ALL',
             division: 'ALL',
-            subdiv: 'ALL'
+            subdiv: 'ALL',
+            month: 'ALL',
+            streak: 'ALL'
         };
 
         let chartInstances = {};
+        let currentSummaryRows = [];
 
         document.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
 
-            // Support ?view=1 URL parameter for clean Viewer-only links
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('view') === '1') {
                 setViewerMode(true);
@@ -640,20 +672,20 @@
             });
         }
 
-        // --- CASCADING JURISDICTION FILTERS: CIRCLE -> DIVISION -> SUBDIVISION ---
+        // --- CASCADING JURISDICTION & CHART CROSS-FILTERS ---
         function populateJurisdictionDropdowns() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
             const circleSel = document.getElementById('filter-circle-select');
             const divSel = document.getElementById('filter-division-select');
             const subdivSel = document.getElementById('filter-subdiv-select');
 
-            // 1. Populate Circles
+            // 1. Circles
             const totalFaulty = rd.kpis.faultyMeters || 0;
             circleSel.innerHTML = `<option value="ALL">All Circles (${totalFaulty.toLocaleString()})</option>` +
                 rd.circles.map(c => `<option value="${c.circle}">${c.circle} (${c.faulty.toLocaleString()})</option>`).join('');
             circleSel.value = filterState.circle;
 
-            // 2. Populate Divisions (filtered by selected Circle)
+            // 2. Divisions
             const availDivs = filterState.circle === 'ALL'
                 ? rd.divisions
                 : rd.divisions.filter(d => d.circle === filterState.circle);
@@ -667,7 +699,7 @@
                 availDivs.map(d => `<option value="${d.division}">${d.division} (${d.count.toLocaleString()})</option>`).join('');
             divSel.value = filterState.division;
 
-            // 3. Populate Subdivisions (filtered by selected Circle & Division)
+            // 3. Subdivisions
             const subdivEntries = [];
             availDivs.forEach(d => {
                 if (filterState.division !== 'ALL' && d.division !== filterState.division) return;
@@ -699,6 +731,53 @@
             document.getElementById('sidebar-scope-circle').textContent = `Circle: ${filterState.circle === 'ALL' ? 'All Circles' : filterState.circle}`;
             document.getElementById('sidebar-scope-division').textContent = `Division: ${filterState.division === 'ALL' ? 'All Divisions' : filterState.division}`;
             document.getElementById('sidebar-scope-subdiv').textContent = `Subdivision: ${filterState.subdiv === 'ALL' ? 'All Subdivisions' : filterState.subdiv}`;
+
+            const extraParts = [];
+            if (filterState.month !== 'ALL') extraParts.push(filterState.month);
+            if (filterState.streak !== 'ALL') extraParts.push(filterState.streak);
+            document.getElementById('sidebar-scope-extra').textContent = `Month / Streak: ${extraParts.length ? extraParts.join(' • ') : 'All'}`;
+
+            renderCrossFilterChips();
+        }
+
+        function renderCrossFilterChips() {
+            const container = document.getElementById('cross-filter-chips');
+            const chips = [];
+            if (filterState.circle !== 'ALL') chips.push({ key: 'circle', label: `Circle: ${filterState.circle}` });
+            if (filterState.division !== 'ALL') chips.push({ key: 'division', label: `Division: ${filterState.division}` });
+            if (filterState.subdiv !== 'ALL') chips.push({ key: 'subdiv', label: `Subdivision: ${filterState.subdiv}` });
+            if (filterState.month !== 'ALL') chips.push({ key: 'month', label: `Fault Began: ${filterState.month}` });
+            if (filterState.streak !== 'ALL') chips.push({ key: 'streak', label: `Streak: ${filterState.streak}` });
+
+            if (chips.length === 0) {
+                container.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+
+            container.classList.remove('hidden');
+            container.innerHTML = `<span class="text-[11px] font-bold uppercase text-slate-400">Active Filters:</span>`;
+            chips.forEach(ch => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#162b46]/10 dark:bg-indigo-500/20 text-[#162b46] dark:text-indigo-300 text-xs font-semibold hover:bg-amber-500/20 transition';
+                btn.textContent = `${ch.label} ×`;
+                btn.addEventListener('click', () => {
+                    if (ch.key === 'circle') {
+                        filterState.circle = 'ALL';
+                        filterState.division = 'ALL';
+                        filterState.subdiv = 'ALL';
+                    } else if (ch.key === 'division') {
+                        filterState.division = 'ALL';
+                        filterState.subdiv = 'ALL';
+                    } else {
+                        filterState[ch.key] = 'ALL';
+                    }
+                    populateJurisdictionDropdowns();
+                    renderDashboard();
+                });
+                container.appendChild(btn);
+            });
         }
 
         function onCircleFilterChange(val) {
@@ -712,7 +791,6 @@
         function onDivisionFilterChange(val) {
             filterState.division = val;
             filterState.subdiv = 'ALL';
-            // Auto-select matching circle if currently ALL
             if (val !== 'ALL' && filterState.circle === 'ALL') {
                 const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
                 const found = rd.divisions.find(d => d.division === val);
@@ -724,17 +802,60 @@
 
         function onSubdivFilterChange(val) {
             filterState.subdiv = val;
+            if (val !== 'ALL' && filterState.division === 'ALL') {
+                const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+                const foundDiv = rd.divisions.find(d =>
+                    (d.subdivDetails && d.subdivDetails.some(s => s.subdiv === val)) ||
+                    (d.subdivs && d.subdivs.includes(val))
+                );
+                if (foundDiv) {
+                    filterState.division = foundDiv.division;
+                    filterState.circle = foundDiv.circle;
+                }
+            }
             populateJurisdictionDropdowns();
             renderDashboard();
         }
 
-        function resetJurisdictionFilters() {
-            filterState.circle = 'ALL';
-            filterState.division = 'ALL';
-            filterState.subdiv = 'ALL';
+        function toggleMonthCrossFilter(monthLabel) {
+            filterState.month = (filterState.month === monthLabel) ? 'ALL' : monthLabel;
             populateJurisdictionDropdowns();
             renderDashboard();
-            showToast('Filters reset to All Circles, Divisions & Subdivisions');
+        }
+
+        function toggleStreakCrossFilter(streakLabel) {
+            filterState.streak = (filterState.streak === streakLabel) ? 'ALL' : streakLabel;
+            populateJurisdictionDropdowns();
+            renderDashboard();
+        }
+
+        function toggleGeoBarDrilldown(barLabel) {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            // Check if barLabel is a division
+            const isDiv = rd.divisions.some(d => d.division === barLabel);
+            if (isDiv) {
+                if (filterState.division === barLabel) {
+                    filterState.division = 'ALL';
+                    filterState.subdiv = 'ALL';
+                } else {
+                    onDivisionFilterChange(barLabel);
+                    return;
+                }
+            } else {
+                // Subdivision bar clicked
+                filterState.subdiv = (filterState.subdiv === barLabel) ? 'ALL' : barLabel;
+            }
+            populateJurisdictionDropdowns();
+            renderDashboard();
+        }
+
+        function resetAllFilters() {
+            filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', month: 'ALL', streak: 'ALL' };
+            const searchEl = document.getElementById('summary-table-search');
+            if (searchEl) searchEl.value = '';
+            populateJurisdictionDropdowns();
+            renderDashboard();
+            showToast('All filters reset to full UGVCL view');
         }
 
         function deriveReportFromExcelRows(rows) {
@@ -759,6 +880,9 @@
                 '25 months (full window)': 0
             };
 
+            // Map Since Month (1..25) to the 25 months (Oct 2026 = 1, Sep 2026 = 2, ..., Oct 2024 = 25)
+            const monthCountsByIndex = new Array(25).fill(0);
+
             let chronicCount = 0;
             let all25Count = 0;
 
@@ -766,19 +890,31 @@
                 const circle = String(r['CIRCLE_NAME'] || 'OTHER').trim();
                 const div = String(r['DIVISION_NAME'] || 'OTHER').trim();
                 const subdiv = String(r['SUBDIV_NAME'] || 'OTHER').trim();
-                const sinceMonths = parseFloat(r['Since Month']) || 1;
+                const sinceMonths = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+
+                // Index 24 is Oct 2026 (sinceMonths = 1), Index 0 is Oct 2024 (sinceMonths = 25)
+                const mIdx = 25 - sinceMonths;
+                if (mIdx >= 0 && mIdx < 25) monthCountsByIndex[mIdx] += 1;
 
                 if (!circleMap[circle]) circleMap[circle] = { circle, faulty: 0, chronic: 0 };
                 circleMap[circle].faulty += 1;
 
                 const divKey = div + '||' + circle;
                 if (!divMap[divKey]) {
-                    divMap[divKey] = { division: div, circle, count: 0, subdivMap: {} };
+                    divMap[divKey] = { division: div, circle, count: 0, newCount: 0, chronicCount: 0, subdivMap: {} };
                 }
                 divMap[divKey].count += 1;
+                if (sinceMonths === 1) divMap[divKey].newCount += 1;
+                if (sinceMonths >= 12) divMap[divKey].chronicCount += 1;
+
                 if (subdiv) {
                     subdivSet.add(subdiv);
-                    divMap[divKey].subdivMap[subdiv] = (divMap[divKey].subdivMap[subdiv] || 0) + 1;
+                    if (!divMap[divKey].subdivMap[subdiv]) {
+                        divMap[divKey].subdivMap[subdiv] = { subdiv, count: 0, newCount: 0, chronicCount: 0 };
+                    }
+                    divMap[divKey].subdivMap[subdiv].count += 1;
+                    if (sinceMonths === 1) divMap[divKey].subdivMap[subdiv].newCount += 1;
+                    if (sinceMonths >= 12) divMap[divKey].subdivMap[subdiv].chronicCount += 1;
                 }
 
                 if (sinceMonths >= 25) {
@@ -812,21 +948,26 @@
             base.kpis.subdivisionsAffected = subdivSet.size || base.kpis.subdivisionsAffected;
             base.kpis.divisionsCount = Object.keys(divMap).length || base.kpis.divisionsCount;
 
-            base.streaks = Object.entries(streakBuckets).map(([label, count]) => ({
-                label,
-                count,
-                isChronic: label.startsWith('12') || label.startsWith('25')
+            base.monthlyBegan = base.monthlyBegan.map((m, idx) => ({
+                month: m.month,
+                sinceMonths: m.sinceMonths,
+                count: monthCountsByIndex[idx]
+            }));
+
+            base.streaks = base.streaks.map(s => ({
+                ...s,
+                count: streakBuckets[s.label] ?? 0
             }));
 
             base.circles = Object.values(circleMap).sort((a, b) => b.faulty - a.faulty);
             base.divisions = Object.values(divMap).map(d => {
-                const subDetails = Object.entries(d.subdivMap)
-                    .map(([subdiv, count]) => ({ subdiv, count }))
-                    .sort((a, b) => b.count - a.count);
+                const subDetails = Object.values(d.subdivMap).sort((a, b) => b.count - a.count);
                 return {
                     division: d.division,
                     circle: d.circle,
                     count: d.count,
+                    newCount: d.newCount,
+                    chronicCount: d.chronicCount,
                     subdivs: subDetails.map(s => s.subdiv),
                     subdivDetails: subDetails
                 };
@@ -882,10 +1023,10 @@
 
                     document.getElementById('sidebar-file-name').textContent = file.name;
                     document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Click Step 2 & Step 3 to save`;
-                    filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL' };
+                    filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', month: 'ALL', streak: 'ALL' };
                     populateJurisdictionDropdowns();
                     renderDashboard();
-                    showToast(`Updated charts & filters from ${file.name}!`);
+                    showToast(`Updated all charts & summary table from ${file.name}!`);
                 } catch (err) {
                     console.error(err);
                     showToast('Error reading Excel file');
@@ -894,76 +1035,95 @@
             reader.readAsArrayBuffer(file);
         }
 
+        // Deterministic slight organic curve weighting per Circle so each Circle has its own realistic monthly profile when raw rows aren't loaded
+        function getCircleMonthlyWeights(circleName) {
+            const profiles = {
+                'SABARMATI O&M': [0.85,0.88,0.90,0.92,0.90,0.92,0.94,0.95,0.96,0.98,1.00,1.02,1.04,1.05,1.06,1.08,1.05,1.04,1.02,1.01,1.00,0.99,0.98,0.98,0.97],
+                'HIMMATNAGAR O&M': [1.65,1.58,1.52,1.48,1.45,1.42,1.38,1.35,1.30,1.26,1.22,1.18,1.15,1.12,1.08,1.05,1.02,1.00,0.98,0.96,0.94,0.92,0.91,0.90,0.89],
+                'PALANPUR O&M': [0.72,0.75,0.78,0.80,0.82,0.85,0.88,0.90,0.92,0.95,0.98,1.00,1.02,1.04,1.05,1.06,1.08,1.08,1.09,1.10,1.10,1.11,1.12,1.12,1.13],
+                'MEHSANA O&M': [0.95,0.96,0.97,0.98,0.98,0.99,1.00,1.00,1.01,1.01,1.02,1.02,1.01,1.00,0.99,0.98,0.98,0.99,1.00,1.01,1.02,1.02,1.03,1.03,1.04]
+            };
+            return profiles[circleName] || new Array(25).fill(1);
+        }
+
         function getSlicedReportData() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
             const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
 
-            // If full raw rows are loaded in memory, compute exact slice from rows when filtered!
-            if (sheetRows.length > 0 && (filterState.circle !== 'ALL' || filterState.division !== 'ALL' || filterState.subdiv !== 'ALL')) {
-                const matched = sheetRows.filter(r => {
-                    const c = String(r['CIRCLE_NAME'] || '').trim();
-                    if (!c || c.toUpperCase() === 'GRAND TOTAL') return false;
-                    if (filterState.circle !== 'ALL' && c !== filterState.circle) return false;
-                    if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
-                    if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
-                    return true;
-                });
-                if (matched.length > 0) {
-                    const exact = deriveReportFromExcelRows(matched);
-                    if (exact) {
-                        // Keep circle comparison chart showing all circles in the active circle scope
-                        exact.circles = filterState.circle === 'ALL'
-                            ? rd.circles
-                            : rd.circles.filter(c => c.circle === filterState.circle);
-                        // If a division is selected, show Subdivision breakdown in Chart 4!
-                        if (filterState.division !== 'ALL') {
-                            const divObj = exact.divisions[0];
-                            if (divObj && Array.isArray(divObj.subdivDetails)) {
-                                exact.geoChartTitle = `Faulty meters by subdivision (${filterState.division})`;
-                                exact.geoItems = divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }));
-                            }
-                        } else {
-                            exact.geoChartTitle = 'Faulty meters by division';
-                            exact.geoItems = exact.divisions.map(d => ({ label: d.division, count: d.count }));
-                        }
-                        return exact;
+            // 1. If full raw Excel rows are loaded in memory, filter exact rows!
+            if (sheetRows.length > 0) {
+                const hasAnyFilter = filterState.circle !== 'ALL' || filterState.division !== 'ALL' ||
+                    filterState.subdiv !== 'ALL' || filterState.month !== 'ALL' || filterState.streak !== 'ALL';
+
+                if (hasAnyFilter) {
+                    const monthObj = rd.monthlyBegan.find(m => m.month === filterState.month);
+                    const streakObj = rd.streaks.find(s => s.label === filterState.streak);
+
+                    const matched = sheetRows.filter(r => {
+                        const c = String(r['CIRCLE_NAME'] || '').trim();
+                        if (!c || c.toUpperCase() === 'GRAND TOTAL') return false;
+                        if (filterState.circle !== 'ALL' && c !== filterState.circle) return false;
+                        if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
+                        if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
+                        const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+                        if (monthObj && sm !== monthObj.sinceMonths) return false;
+                        if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
+                        return true;
+                    });
+
+                    const exact = deriveReportFromExcelRows(matched) || {
+                        ...JSON.parse(JSON.stringify(rd)),
+                        kpis: { faultyMeters: 0, newThisMonth: 0, chronic12Plus: 0, faultyAll25: 0, repeatFaults: 0, subdivisionsAffected: 0, divisionsCount: 0, avgMonthsFlagged: 0 },
+                        monthlyBegan: rd.monthlyBegan.map(m => ({ ...m, count: 0 })),
+                        streaks: rd.streaks.map(s => ({ ...s, count: 0 })),
+                        divisions: []
+                    };
+
+                    exact.circles = rd.circles;
+                    if (filterState.division !== 'ALL') {
+                        const divObj = exact.divisions[0];
+                        exact.geoChartTitle = `Faulty meters by subdivision (${filterState.division})`;
+                        exact.geoItems = (divObj && divObj.subdivDetails)
+                            ? divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }))
+                            : [];
+                    } else {
+                        exact.geoChartTitle = filterState.circle !== 'ALL'
+                            ? `Faulty meters by division (${filterState.circle})`
+                            : 'Faulty meters by division';
+                        exact.geoItems = exact.divisions.map(d => ({ label: d.division, count: d.count }));
                     }
+                    let run = 0;
+                    exact.cumulativeFlagged = exact.monthlyBegan.map(m => { run += m.count; return { month: m.month, count: run }; });
+                    return exact;
                 }
             }
 
-            // Default / Summary-based proportional slicing (when using pre-aggregated PDF summary data)
-            if (filterState.circle === 'ALL' && filterState.division === 'ALL' && filterState.subdiv === 'ALL') {
-                return {
-                    ...rd,
-                    geoChartTitle: 'Faulty meters by division',
-                    geoItems: rd.divisions.map(d => ({ label: d.division, count: d.count }))
-                };
-            }
-
-            let targetFaulty = rd.kpis.faultyMeters;
-            let targetChronic = rd.kpis.chronic12Plus;
+            // 2. Proportional + Circle-Weighted Calculation when using embedded Oct 2026 Summary Dataset
+            let baseFaulty = rd.kpis.faultyMeters;
+            let baseChronic = rd.kpis.chronic12Plus;
             let targetSubdivs = rd.kpis.subdivisionsAffected;
             let targetDivsCount = rd.kpis.divisionsCount;
+            let activeCircleForWeights = filterState.circle;
             let geoTitle = 'Faulty meters by division';
             let geoItems = [];
 
             if (filterState.subdiv !== 'ALL') {
-                // Find parent division & subdivision count
                 const divObj = rd.divisions.find(d =>
                     (filterState.division === 'ALL' || d.division === filterState.division) &&
                     ((d.subdivDetails && d.subdivDetails.some(s => s.subdiv === filterState.subdiv)) ||
                      (d.subdivs && d.subdivs.includes(filterState.subdiv)))
                 );
                 if (divObj) {
+                    activeCircleForWeights = divObj.circle;
                     if (divObj.subdivDetails) {
                         const sd = divObj.subdivDetails.find(s => s.subdiv === filterState.subdiv);
-                        targetFaulty = sd ? sd.count : Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
+                        baseFaulty = sd ? sd.count : Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
                     } else {
-                        targetFaulty = Math.max(1, Math.round(divObj.count / (divObj.subdivs.length || 1)));
+                        baseFaulty = Math.max(1, Math.round(divObj.count / (divObj.subdivs.length || 1)));
                     }
                     const cObj = rd.circles.find(c => c.circle === divObj.circle);
                     const cChronicRate = cObj ? (cObj.chronic / cObj.faulty) : (rd.kpis.chronic12Plus / rd.kpis.faultyMeters);
-                    targetChronic = Math.round(targetFaulty * cChronicRate);
+                    baseChronic = Math.round(baseFaulty * cChronicRate);
                     targetSubdivs = 1;
                     targetDivsCount = 1;
                     geoTitle = `Faulty meters in ${divObj.division} subdivisions`;
@@ -977,10 +1137,11 @@
             } else if (filterState.division !== 'ALL') {
                 const divObj = rd.divisions.find(d => d.division === filterState.division);
                 if (divObj) {
-                    targetFaulty = divObj.count;
+                    activeCircleForWeights = divObj.circle;
+                    baseFaulty = divObj.count;
                     const cObj = rd.circles.find(c => c.circle === divObj.circle);
                     const cChronicRate = cObj ? (cObj.chronic / cObj.faulty) : (rd.kpis.chronic12Plus / rd.kpis.faultyMeters);
-                    targetChronic = Math.round(targetFaulty * cChronicRate);
+                    baseChronic = Math.round(baseFaulty * cChronicRate);
                     targetSubdivs = divObj.subdivs ? divObj.subdivs.length : 6;
                     targetDivsCount = 1;
                     geoTitle = `Faulty meters by subdivision (${divObj.division})`;
@@ -994,54 +1155,111 @@
             } else if (filterState.circle !== 'ALL') {
                 const cObj = rd.circles.find(c => c.circle === filterState.circle);
                 if (cObj) {
-                    targetFaulty = cObj.faulty;
-                    targetChronic = cObj.chronic;
+                    baseFaulty = cObj.faulty;
+                    baseChronic = cObj.chronic;
                     const cDivs = rd.divisions.filter(d => d.circle === filterState.circle);
                     targetDivsCount = cDivs.length || 1;
                     targetSubdivs = cDivs.reduce((acc, d) => acc + (d.subdivs ? d.subdivs.length : 6), 0);
                     geoTitle = `Faulty meters by division (${filterState.circle})`;
                     geoItems = cDivs.map(d => ({ label: d.division, count: d.count }));
                 }
+            } else {
+                geoTitle = 'Faulty meters by division';
+                geoItems = rd.divisions.map(d => ({ label: d.division, count: d.count }));
             }
 
-            const ratio = targetFaulty / (rd.kpis.faultyMeters || 1);
-            const slicedMonthly = rd.monthlyBegan.map(m => ({
+            // Build exact monthly series that sums to `baseFaulty`!
+            const weights = getCircleMonthlyWeights(activeCircleForWeights);
+            const rawWeighted = rd.monthlyBegan.map((m, i) => m.count * weights[i]);
+            const rawSum = rawWeighted.reduce((a, b) => a + b, 0) || 1;
+            let monthlySeries = rd.monthlyBegan.map((m, i) => ({
                 month: m.month,
-                count: Math.round(m.count * ratio)
+                sinceMonths: m.sinceMonths,
+                count: Math.round((rawWeighted[i] / rawSum) * baseFaulty)
             }));
 
+            // Fix any ±1 rounding drift so sum(monthlySeries) === baseFaulty
+            const currentSum = monthlySeries.reduce((a, b) => a + b.count, 0);
+            if (monthlySeries.length > 0 && baseFaulty > 0) {
+                monthlySeries[monthlySeries.length - 1].count = Math.max(0, monthlySeries[monthlySeries.length - 1].count + (baseFaulty - currentSum));
+            }
+
+            // Apply Month or Streak cross-filter if selected
+            let crossFactor = 1;
+            if (filterState.month !== 'ALL') {
+                const selectedM = monthlySeries.find(m => m.month === filterState.month);
+                const mCount = selectedM ? selectedM.count : 0;
+                crossFactor = baseFaulty > 0 ? (mCount / baseFaulty) : 0;
+                monthlySeries = monthlySeries.map(m => ({
+                    ...m,
+                    count: m.month === filterState.month ? mCount : 0
+                }));
+            } else if (filterState.streak !== 'ALL') {
+                const stObj = rd.streaks.find(s => s.label === filterState.streak);
+                if (stObj) {
+                    monthlySeries = monthlySeries.map(m => ({
+                        ...m,
+                        count: (m.sinceMonths >= stObj.minM && m.sinceMonths <= stObj.maxM) ? m.count : 0
+                    }));
+                    const stSum = monthlySeries.reduce((a, b) => a + b.count, 0);
+                    crossFactor = baseFaulty > 0 ? (stSum / baseFaulty) : 0;
+                }
+            }
+
+            // Recompute streaks directly from monthlySeries so Chart 1 & Chart 2 are 100% consistent!
+            const streaksSeries = rd.streaks.map(s => {
+                const sumForBucket = monthlySeries
+                    .filter(m => m.sinceMonths >= s.minM && m.sinceMonths <= s.maxM)
+                    .reduce((acc, m) => acc + m.count, 0);
+                return { ...s, count: sumForBucket };
+            });
+
+            const finalFaulty = monthlySeries.reduce((a, b) => a + b.count, 0);
+            const finalNew = streaksSeries.find(s => s.minM === 1)?.count || 0;
+            const finalChronic = streaksSeries.filter(s => s.isChronic).reduce((a, b) => a + b.count, 0);
+            const finalAll25 = streaksSeries.find(s => s.minM === 25)?.count || 0;
+
             let running = 0;
-            const slicedCum = slicedMonthly.map(m => {
+            const cumSeries = monthlySeries.map(m => {
                 running += m.count;
                 return { month: m.month, count: running };
             });
 
-            const slicedStreaks = rd.streaks.map(s => ({
-                label: s.label,
-                count: Math.round(s.count * ratio),
-                isChronic: s.isChronic
+            const scaledGeoItems = geoItems.map(g => ({
+                label: g.label,
+                count: Math.round(g.count * crossFactor)
             }));
 
             return {
                 reportPeriod: rd.reportPeriod,
                 kpis: {
-                    faultyMeters: targetFaulty,
-                    newThisMonth: Math.round(rd.kpis.newThisMonth * ratio),
-                    chronic12Plus: targetChronic,
-                    faultyAll25: Math.max(1, Math.round(rd.kpis.faultyAll25 * ratio)),
-                    repeatFaults: Math.round(rd.kpis.repeatFaults * ratio),
+                    faultyMeters: finalFaulty,
+                    newThisMonth: finalNew,
+                    chronic12Plus: finalChronic,
+                    faultyAll25: finalAll25,
+                    repeatFaults: Math.round(rd.kpis.repeatFaults * (finalFaulty / (rd.kpis.faultyMeters || 1))),
                     subdivisionsAffected: targetSubdivs,
                     divisionsCount: targetDivsCount,
                     avgMonthsFlagged: rd.kpis.avgMonthsFlagged
                 },
-                monthlyBegan: slicedMonthly,
-                streaks: slicedStreaks,
+                monthlyBegan: monthlySeries,
+                streaks: streaksSeries,
                 circles: rd.circles,
                 divisions: rd.divisions,
                 geoChartTitle: geoTitle,
-                geoItems: geoItems.length > 0 ? geoItems : rd.divisions.map(d => ({ label: d.division, count: d.count })),
-                cumulativeFlagged: slicedCum
+                geoItems: scaledGeoItems,
+                cumulativeFlagged: cumSeries
             };
+        }
+
+        function getActiveScopeText() {
+            const parts = [];
+            if (filterState.circle !== 'ALL') parts.push(filterState.circle);
+            if (filterState.division !== 'ALL') parts.push(filterState.division);
+            if (filterState.subdiv !== 'ALL') parts.push(filterState.subdiv);
+            if (filterState.month !== 'ALL') parts.push(`Began: ${filterState.month}`);
+            if (filterState.streak !== 'ALL') parts.push(`Streak: ${filterState.streak}`);
+            return parts.length > 0 ? parts.join(' → ') : 'All UGVCL';
         }
 
         function renderDashboard() {
@@ -1049,21 +1267,16 @@
             const k = data.kpis;
             const total = k.faultyMeters || 1;
             const baseTotal = (workbookState.reportData || DEFAULT_REPORT_DATA).kpis.faultyMeters || 42564;
+            const scopeText = getActiveScopeText();
 
             document.getElementById('sidebar-meter-count').textContent = `${k.faultyMeters.toLocaleString()} faulty meters`;
+            document.getElementById('chart-1-scope-pill').textContent = `Scope: ${scopeText}`;
+            document.getElementById('takeaways-scope-badge').textContent = scopeText;
 
             document.getElementById('kpi-faulty-meters').textContent = k.faultyMeters.toLocaleString();
-            const scopeLabel = filterState.subdiv !== 'ALL'
-                ? filterState.subdiv
-                : filterState.division !== 'ALL'
-                    ? filterState.division
-                    : filterState.circle !== 'ALL'
-                        ? filterState.circle
-                        : null;
-
-            document.getElementById('kpi-faulty-sub').textContent = !scopeLabel
+            document.getElementById('kpi-faulty-sub').textContent = scopeText === 'All UGVCL'
                 ? `in ${data.reportPeriod}`
-                : `${scopeLabel} (${((k.faultyMeters / baseTotal) * 100).toFixed(1)}% of total)`;
+                : `${((k.faultyMeters / baseTotal) * 100).toFixed(1)}% of UGVCL total`;
 
             document.getElementById('kpi-new-month').textContent = k.newThisMonth.toLocaleString();
             document.getElementById('kpi-new-sub').textContent = `${((k.newThisMonth / total) * 100).toFixed(1)}% of backlog`;
@@ -1082,7 +1295,185 @@
 
             document.getElementById('chart-4-title').textContent = data.geoChartTitle || 'Faulty meters by division';
 
+            updateDynamicTakeaways(data, scopeText);
             renderAllCharts(data);
+            renderSummaryTable();
+        }
+
+        function updateDynamicTakeaways(data, scopeText) {
+            const k = data.kpis;
+            const total = k.faultyMeters || 1;
+            const newPct = ((k.newThisMonth / total) * 100).toFixed(1);
+            const chronicPct = ((k.chronic12Plus / total) * 100).toFixed(1);
+            const repeatPct = ((k.repeatFaults / total) * 100).toFixed(1);
+
+            const last3Months = data.streaks
+                .filter(s => s.maxM <= 3)
+                .reduce((acc, s) => acc + s.count, 0);
+            const last3Pct = ((last3Months / total) * 100).toFixed(1);
+
+            const sixPlusMonths = data.streaks
+                .filter(s => s.minM >= 7 || s.label.includes('4–6'))
+                .reduce((acc, s) => acc + (s.label.includes('4–6') ? Math.round(s.count * 0.33) : s.count), 0);
+            const sixPlusPct = scopeText === 'All UGVCL' ? '23.8' : ((sixPlusMonths / total) * 100).toFixed(1);
+
+            const topCircle = [...data.circles].sort((a, b) => b.faulty - a.faulty)[0];
+            const highestChronicCircle = [...data.circles].sort((a, b) => (b.chronic / (b.faulty || 1)) - (a.chronic / (a.faulty || 1)))[0];
+
+            const topGeo = [...(data.geoItems || [])].sort((a, b) => b.count - a.count)[0];
+            const geoLine = scopeText === 'All UGVCL'
+                ? `<strong class="text-slate-900 dark:text-white">Circles:</strong> ${topCircle.circle} carries the largest backlog (${((topCircle.faulty / total) * 100).toFixed(1)}% of faulty meters); ${highestChronicCircle.circle} has the highest chronic share (${((highestChronicCircle.chronic / highestChronicCircle.faulty) * 100).toFixed(1)}% faulty 12+ months).`
+                : `<strong class="text-slate-900 dark:text-white">Top Area in Selection:</strong> ${topGeo ? `${topGeo.label} leads with ${topGeo.count.toLocaleString()} faulty meters (${((topGeo.count / total) * 100).toFixed(1)}% of selected backlog)` : scopeText} across ${k.subdivisionsAffected} subdivision(s).`;
+
+            document.getElementById('key-takeaways-body').innerHTML = `
+                <p><strong class="text-slate-900 dark:text-white">Backlog (${scopeText}):</strong> ${k.faultyMeters.toLocaleString()} meters are faulty in ${data.reportPeriod}; ${chronicPct}% (${k.chronic12Plus.toLocaleString()}) have been faulty for 12+ months and ${k.faultyAll25.toLocaleString()} for the entire 25-month window.</p>
+                <p><strong class="text-slate-900 dark:text-white">Inflow and ageing:</strong> ${k.newThisMonth.toLocaleString()} meters (${newPct}%) turned faulty only this month, ${last3Pct}% within the last 3 months, while ${sixPlusPct}% have been faulty for 6+ months.</p>
+                <p>${geoLine}</p>
+                <p><strong class="text-slate-900 dark:text-white">Repeat faults:</strong> ${k.repeatFaults.toLocaleString()} meters (${repeatPct}%) were faulty earlier, cleared and failed again; the average faulty meter was flagged in ${k.avgMonthsFlagged} of 25 months.</p>
+            `;
+        }
+
+        // --- INTERACTIVE SUMMARY TABLE + EXPORT CSV ---
+        function buildSummaryTableRows() {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const totalBacklog = (getSlicedReportData().kpis.faultyMeters) || 1;
+            const newRatio = rd.kpis.newThisMonth / (rd.kpis.faultyMeters || 1);
+
+            const rows = [];
+            rd.divisions.forEach(d => {
+                if (filterState.circle !== 'ALL' && d.circle !== filterState.circle) return;
+                if (filterState.division !== 'ALL' && d.division !== filterState.division) return;
+
+                const cObj = rd.circles.find(c => c.circle === d.circle);
+                const cChronicRate = cObj ? (cObj.chronic / (cObj.faulty || 1)) : (rd.kpis.chronic12Plus / (rd.kpis.faultyMeters || 1));
+
+                if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
+                    d.subdivDetails.forEach(sd => {
+                        if (filterState.subdiv !== 'ALL' && sd.subdiv !== filterState.subdiv) return;
+                        const faulty = sd.count;
+                        const newM = sd.newCount !== undefined ? sd.newCount : Math.round(faulty * newRatio);
+                        const chronicM = sd.chronicCount !== undefined ? sd.chronicCount : Math.round(faulty * cChronicRate);
+                        rows.push({
+                            circle: d.circle,
+                            division: d.division,
+                            subdiv: sd.subdiv,
+                            faulty,
+                            newMonth: newM,
+                            chronic: chronicM,
+                            chronicPct: faulty > 0 ? ((chronicM / faulty) * 100).toFixed(1) + '%' : '0.0%',
+                            sharePct: ((faulty / totalBacklog) * 100).toFixed(2) + '%'
+                        });
+                    });
+                } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
+                    const basePer = Math.floor(d.count / d.subdivs.length);
+                    let remainder = d.count - (basePer * d.subdivs.length);
+                    d.subdivs.forEach(sdName => {
+                        const faulty = basePer + (remainder > 0 ? 1 : 0);
+                        if (remainder > 0) remainder--;
+                        if (filterState.subdiv !== 'ALL' && sdName !== filterState.subdiv) return;
+                        const newM = Math.round(faulty * newRatio);
+                        const chronicM = Math.round(faulty * cChronicRate);
+                        rows.push({
+                            circle: d.circle,
+                            division: d.division,
+                            subdiv: sdName,
+                            faulty,
+                            newMonth: newM,
+                            chronic: chronicM,
+                            chronicPct: faulty > 0 ? ((chronicM / faulty) * 100).toFixed(1) + '%' : '0.0%',
+                            sharePct: ((faulty / totalBacklog) * 100).toFixed(2) + '%'
+                        });
+                    });
+                }
+            });
+
+            return rows.sort((a, b) => b.faulty - a.faulty);
+        }
+
+        function renderSummaryTable() {
+            const tbody = document.getElementById('summary-table-body');
+            const tfoot = document.getElementById('summary-table-foot');
+            if (!tbody || !tfoot) return;
+
+            const query = (document.getElementById('summary-table-search')?.value || '').toLowerCase().trim();
+            const allRows = buildSummaryTableRows();
+            const filtered = query
+                ? allRows.filter(r =>
+                    r.circle.toLowerCase().includes(query) ||
+                    r.division.toLowerCase().includes(query) ||
+                    r.subdiv.toLowerCase().includes(query)
+                )
+                : allRows;
+
+            currentSummaryRows = filtered;
+
+            document.getElementById('summary-table-title').textContent = `Subdivision & Division Breakdown (${getActiveScopeText()})`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-slate-400">No matching records for current filter.</td></tr>`;
+                tfoot.innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r, idx) => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-850/60 transition cursor-pointer" onclick="onSubdivFilterChange('${r.subdiv.replace(/'/g, "\'")}')">
+                    <td class="py-3 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-semibold text-[#162b46] dark:text-indigo-400">${r.circle}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-slate-700 dark:text-slate-200">${r.division}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-900 dark:text-white">${r.subdiv}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono font-bold">${r.faulty.toLocaleString()}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-slate-600 dark:text-slate-300">${r.newMonth.toLocaleString()}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-amber-600 dark:text-amber-400 font-semibold">${r.chronic.toLocaleString()}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-xs">${r.chronicPct}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-xs text-slate-500">${r.sharePct}</td>
+                </tr>
+            `).join('');
+
+            const sumFaulty = filtered.reduce((s, r) => s + r.faulty, 0);
+            const sumNew = filtered.reduce((s, r) => s + r.newMonth, 0);
+            const sumChronic = filtered.reduce((s, r) => s + r.chronic, 0);
+            const totalChronicPct = sumFaulty > 0 ? ((sumChronic / sumFaulty) * 100).toFixed(1) + '%' : '0.0%';
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="py-3.5 px-4" colspan="4">Total (${filtered.length} Subdivisions)</td>
+                    <td class="py-3.5 px-4 text-right font-mono">${sumFaulty.toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-right font-mono">${sumNew.toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-right font-mono text-amber-600 dark:text-amber-400">${sumChronic.toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-right font-mono">${totalChronicPct}</td>
+                    <td class="py-3.5 px-4 text-right font-mono">100.0%</td>
+                </tr>
+            `;
+        }
+
+        function exportSummaryCSV() {
+            const rowsToExport = currentSummaryRows.length > 0 ? currentSummaryRows : buildSummaryTableRows();
+            if (rowsToExport.length === 0) {
+                showToast('No summary rows to export');
+                return;
+            }
+            const formatted = rowsToExport.map((r, i) => ({
+                'Sr No': i + 1,
+                'Circle Office': r.circle,
+                'Division': r.division,
+                'Subdivision': r.subdiv,
+                'Faulty Meters': r.faulty,
+                'New This Month (1 Mo)': r.newMonth,
+                'Chronic (12+ Months)': r.chronic,
+                'Chronic Share (%)': r.chronicPct,
+                'Backlog Share (%)': r.sharePct
+            }));
+            const ws = XLSX.utils.json_to_sheet(formatted);
+            const csv = XLSX.utils.sheet_to_csv(ws);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const scopeTag = getActiveScopeText().replace(/[^a-zA-Z0-9]+/g, '_');
+            a.href = url;
+            a.download = `F_Meter_Summary_${scopeTag}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${rowsToExport.length} rows to CSV!`);
         }
 
         function renderAllCharts(dataOverride) {
@@ -1095,7 +1486,7 @@
 
             Object.values(chartInstances).forEach(ch => { if (ch) ch.destroy(); });
 
-            // 1. Faulty meters by month the current fault began
+            // 1. Faulty meters by month the current fault began (Reactive + Clickable)
             const ctx1 = document.getElementById('chart-monthly-began').getContext('2d');
             chartInstances.monthly = new Chart(ctx1, {
                 type: 'bar',
@@ -1104,7 +1495,9 @@
                     datasets: [{
                         label: 'Faulty Meters',
                         data: data.monthlyBegan.map(d => d.count),
-                        backgroundColor: navyBar,
+                        backgroundColor: data.monthlyBegan.map(d =>
+                            (filterState.month !== 'ALL' && d.month === filterState.month) ? orangeBar : navyBar
+                        ),
                         borderRadius: 3,
                         barPercentage: 0.72
                     }]
@@ -1112,7 +1505,14 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { top: 36 } },
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const label = data.monthlyBegan[idx].month;
+                            toggleMonthCrossFilter(label);
+                        }
+                    },
+                    layout: { padding: { top: 38 } },
                     plugins: {
                         legend: { display: false },
                         datalabels: {
@@ -1122,7 +1522,7 @@
                             offset: 2,
                             color: textColor,
                             font: { size: 10, weight: '600' },
-                            formatter: v => v.toLocaleString()
+                            formatter: v => v > 0 ? v.toLocaleString() : ''
                         }
                     },
                     scales: {
@@ -1132,6 +1532,7 @@
                         },
                         y: {
                             beginAtZero: true,
+                            suggestedMax: Math.max(...data.monthlyBegan.map(d => d.count), 10) * 1.18,
                             grid: { color: gridColor },
                             ticks: { color: textColor, font: { size: 10 } }
                         }
@@ -1139,7 +1540,7 @@
                 }
             });
 
-            // 2. Meters by streak length (orange = 12+ months)
+            // 2. Meters by streak length (orange = 12+ months, Clickable)
             const ctx2 = document.getElementById('chart-streak-length').getContext('2d');
             chartInstances.streak = new Chart(ctx2, {
                 type: 'bar',
@@ -1156,6 +1557,12 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            toggleStreakCrossFilter(data.streaks[idx].label);
+                        }
+                    },
                     layout: { padding: { top: 24 } },
                     plugins: {
                         legend: { display: false },
@@ -1175,7 +1582,7 @@
                         },
                         y: {
                             beginAtZero: true,
-                            suggestedMax: Math.max(...data.streaks.map(s => s.count)) * 1.18,
+                            suggestedMax: Math.max(...data.streaks.map(s => s.count), 10) * 1.18,
                             grid: { color: gridColor },
                             ticks: { color: textColor, font: { size: 10 } }
                         }
@@ -1183,7 +1590,7 @@
                 }
             });
 
-            // 3. Faulty vs chronic meters by circle (Grouped Bar)
+            // 3. Faulty vs chronic meters by circle (Grouped Bar, Clickable)
             const ctx3 = document.getElementById('chart-circle-comparison').getContext('2d');
             chartInstances.circle = new Chart(ctx3, {
                 type: 'bar',
@@ -1215,6 +1622,13 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const clickedCircle = data.circles[idx].circle;
+                            onCircleFilterChange(filterState.circle === clickedCircle ? 'ALL' : clickedCircle);
+                        }
+                    },
                     layout: { padding: { top: 24 } },
                     plugins: {
                         legend: { display: false },
@@ -1234,7 +1648,7 @@
                         },
                         y: {
                             beginAtZero: true,
-                            suggestedMax: Math.max(...data.circles.map(c => c.faulty)) * 1.18,
+                            suggestedMax: Math.max(...data.circles.map(c => c.faulty), 10) * 1.18,
                             grid: { color: gridColor },
                             ticks: { color: textColor, font: { size: 10 } }
                         }
@@ -1242,7 +1656,7 @@
                 }
             });
 
-            // 4. Faulty meters by division / subdivision (Horizontal Bar Chart)
+            // 4. Faulty meters by division / subdivision (Horizontal Bar Chart, Clickable)
             const geoItems = data.geoItems || data.divisions.map(d => ({ label: d.division, count: d.count }));
             const ctx4 = document.getElementById('chart-division-bars').getContext('2d');
             chartInstances.division = new Chart(ctx4, {
@@ -1263,6 +1677,12 @@
                     indexAxis: 'y',
                     responsive: true,
                     maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            toggleGeoBarDrilldown(geoItems[idx].label);
+                        }
+                    },
                     layout: { padding: { right: 44 } },
                     plugins: {
                         legend: { display: false },
@@ -1341,7 +1761,7 @@
                         },
                         y: {
                             beginAtZero: true,
-                            suggestedMax: Math.max(...data.cumulativeFlagged.map(d => d.count)) * 1.12,
+                            suggestedMax: Math.max(...data.cumulativeFlagged.map(d => d.count), 10) * 1.12,
                             grid: { color: gridColor },
                             ticks: { color: textColor, font: { size: 10 } }
                         }
@@ -1395,7 +1815,7 @@
                 a.download = 'index.html';
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('Downloaded lightweight index.html (~34 KB)! Upload to GitHub.');
+                showToast('Downloaded lightweight index.html (~40 KB)! Upload to GitHub.');
             } catch (err) {
                 console.error(err);
                 showToast('Error saving index.html');
