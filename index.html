@@ -40,6 +40,72 @@
             }
         }
     </script>
+    <style>
+        /* Dual Range Slider for CONTRACT_LOAD */
+        .dual-slider-track {
+            position: relative;
+            height: 6px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+        }
+        .dark .dual-slider-track {
+            background: #334155;
+        }
+        .dual-slider-fill {
+            position: absolute;
+            height: 100%;
+            border-radius: 9999px;
+            background: #162b46;
+        }
+        .dark .dual-slider-fill {
+            background: #60a5fa;
+        }
+        input[type="range"].dual-range-input {
+            -webkit-appearance: none;
+            appearance: none;
+            position: absolute;
+            width: 100%;
+            height: 6px;
+            top: 0;
+            left: 0;
+            background: transparent;
+            pointer-events: none;
+            margin: 0;
+        }
+        input[type="range"].dual-range-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            pointer-events: auto;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #d97724;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            cursor: grab;
+            transition: transform 0.12s ease;
+        }
+        input[type="range"].dual-range-input::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"].dual-range-input::-webkit-slider-thumb:active {
+            cursor: grabbing;
+        }
+        input[type="range"].dual-range-input::-moz-range-thumb {
+            pointer-events: auto;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #d97724;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            cursor: grab;
+        }
+        /* Full-length downward filter dropdown panels */
+        .tall-filter-list {
+            max-height: min(68vh, 560px) !important;
+        }
+    </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white transition-colors duration-300">
 <script id="custom-ui-script">window.__CUSTOM_UI_CONFIG__ = {"title":"Faulty Meter Insights - One-Page Summary","subtitle":"Consumers with a faulty meter in Oct 2026 | History Oct 2024 to Oct 2026 | Source: F Meter sheet","tab1Label":"Executive Summary","tab2Label":"Circle & Division View"};</script>
@@ -196,53 +262,79 @@
                     </div>
                 </div>
 
-                <!-- Hierarchical & Multi-Choice Filter Bar: Circle, Division, Subdivision, CYCLE, CONTRACT_LOAD, TARRIF -->
+                <!-- Hierarchical & Multi-Choice Filter Bar: Circle, Division, Subdivision, CYCLE, CONTRACT_LOAD (Min/Max Slider), TARRIF -->
                 <div class="bg-white dark:bg-slate-900 px-5 py-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
-                    <!-- Row 1: Circle Office -> Division -> Subdivision -->
+                    <!-- Row 1: Circle Office -> Division -> Subdivision (Full-Length Downward Dropdown Windows) -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <!-- 1. Circle Office Filter -->
-                        <div>
-                            <label for="filter-circle-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        <div class="relative" id="circle-filter-wrapper">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                                 1. Circle Office
                             </label>
-                            <select id="filter-circle-select" onchange="onCircleFilterChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-[#162b46] dark:focus:border-indigo-500 transition">
-                                <option value="ALL">All Circles (42,564)</option>
-                            </select>
+                            <button type="button" onclick="toggleFilterDropdown('circle')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                                <span id="filter-circle-label" class="truncate">All Circles (42,564)</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="circle-filter-menu" class="hidden absolute left-0 mt-1.5 w-full min-w-[250px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Circle Office</span>
+                                    <button type="button" onclick="onCircleFilterChange('ALL')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Reset</button>
+                                </div>
+                                <div id="circle-filter-options" class="space-y-1 overflow-y-auto pr-1 tall-filter-list"></div>
+                            </div>
                         </div>
 
                         <!-- 2. Division Filter -->
-                        <div>
-                            <label for="filter-division-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        <div class="relative" id="division-filter-wrapper">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                                 2. Division
                             </label>
-                            <select id="filter-division-select" onchange="onDivisionFilterChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-[#162b46] dark:focus:border-indigo-500 transition">
-                                <option value="ALL">All Divisions (24)</option>
-                            </select>
+                            <button type="button" onclick="toggleFilterDropdown('division')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                                <span id="filter-division-label" class="truncate">All Divisions (24)</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="division-filter-menu" class="hidden absolute left-0 mt-1.5 w-full min-w-[270px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Division</span>
+                                    <button type="button" onclick="onDivisionFilterChange('ALL')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Reset</button>
+                                </div>
+                                <input type="text" id="division-filter-search" oninput="renderJurisdictionMenuOptions('division')" placeholder="Search division..." class="w-full px-2.5 py-1.5 mb-2 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
+                                <div id="division-filter-options" class="space-y-1 overflow-y-auto pr-1 tall-filter-list"></div>
+                            </div>
                         </div>
 
                         <!-- 3. Subdivision Filter -->
-                        <div>
-                            <label for="filter-subdiv-select" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                        <div class="relative" id="subdiv-filter-wrapper">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                                 3. Subdivision
                             </label>
-                            <select id="filter-subdiv-select" onchange="onSubdivFilterChange(this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-[#162b46] dark:focus:border-indigo-500 transition">
-                                <option value="ALL">All Subdivisions (154)</option>
-                            </select>
+                            <button type="button" onclick="toggleFilterDropdown('subdiv')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                                <span id="filter-subdiv-label" class="truncate">All Subdivisions (154)</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="subdiv-filter-menu" class="hidden absolute right-0 sm:left-0 mt-1.5 w-full min-w-[280px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Subdivision</span>
+                                    <button type="button" onclick="onSubdivFilterChange('ALL')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Reset</button>
+                                </div>
+                                <input type="text" id="subdiv-filter-search" oninput="renderJurisdictionMenuOptions('subdiv')" placeholder="Search subdivision..." class="w-full px-2.5 py-1.5 mb-2 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
+                                <div id="subdiv-filter-options" class="space-y-1 overflow-y-auto pr-1 tall-filter-list"></div>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Row 2: Multiple-Choice Filters for CYCLE, CONTRACT_LOAD, TARRIF + Reset Button -->
+                    <!-- Row 2: CYCLE (Multi-Choice), CONTRACT_LOAD (Min/Max Dual Slider), TARRIF (Multi-Choice) + Reset Button -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                         <!-- 4. CYCLE (Multiple Choice) -->
                         <div class="relative" id="cycle-multi-wrapper">
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                                 4. CYCLE (Multiple Choice)
                             </label>
-                            <button type="button" onclick="toggleMultiDropdown('cycle')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                            <button type="button" onclick="toggleFilterDropdown('cycle')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
                                 <span id="cycle-multi-label" class="truncate">CYCLE: ALL</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             </button>
-                            <div id="cycle-multi-menu" class="hidden absolute left-0 mt-1.5 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                            <div id="cycle-multi-menu" class="hidden absolute left-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
                                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
                                     <span class="text-[11px] font-bold uppercase text-slate-400">Select Cycle(s)</span>
                                     <div class="flex items-center gap-2">
@@ -250,29 +342,59 @@
                                         <button type="button" onclick="clearMultiField('cycle')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
                                     </div>
                                 </div>
-                                <div id="cycle-multi-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 210px;"></div>
+                                <div id="cycle-multi-options" class="space-y-1 overflow-y-auto pr-1 tall-filter-list"></div>
                             </div>
                         </div>
 
-                        <!-- 5. CONTRACT_LOAD (Multiple Choice) -->
-                        <div class="relative" id="load-multi-wrapper">
+                        <!-- 5. CONTRACT_LOAD (Min & Max Boxes + Dual Sliding Bar) -->
+                        <div class="relative" id="load-range-wrapper">
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                                5. CONTRACT_LOAD (Multi-Choice)
+                                5. CONTRACT_LOAD (Min – Max)
                             </label>
-                            <button type="button" onclick="toggleMultiDropdown('load')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
-                                <span id="load-multi-label" class="truncate">CONTRACT_LOAD: ALL</span>
-                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <button type="button" onclick="toggleFilterDropdown('load')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                                <span id="load-range-label" class="truncate">CONTRACT_LOAD: ALL</span>
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                             </button>
-                            <div id="load-multi-menu" class="hidden absolute left-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
-                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Load(s)</span>
-                                    <div class="flex items-center gap-2">
-                                        <button type="button" onclick="selectAllMultiField('load')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">All</button>
-                                        <button type="button" onclick="clearMultiField('load')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
+                            <div id="load-range-menu" class="hidden absolute left-0 mt-1.5 w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-4 space-y-4">
+                                <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Contracted Load Range (kW/HP)</span>
+                                    <button type="button" onclick="resetContractLoadRange()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Reset ALL</button>
+                                </div>
+
+                                <!-- Min & Max Numeric Input Boxes -->
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="load-min-input" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Min Load</label>
+                                        <input type="number" id="load-min-input" step="any" oninput="onLoadInputBoxChange('min')" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-[#162b46] dark:focus:border-indigo-500">
+                                    </div>
+                                    <div>
+                                        <label for="load-max-input" class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Max Load</label>
+                                        <input type="number" id="load-max-input" step="any" oninput="onLoadInputBoxChange('max')" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-[#162b46] dark:focus:border-indigo-500">
                                     </div>
                                 </div>
-                                <input type="text" id="load-multi-search" oninput="filterMultiOptionSearch('load')" placeholder="Search load value..." class="w-full px-2.5 py-1.5 mb-2 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
-                                <div id="load-multi-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 210px;"></div>
+
+                                <!-- Dual-Handle Sliding Bar -->
+                                <div class="pt-2 pb-1 px-1">
+                                    <div class="dual-slider-track">
+                                        <div id="load-slider-fill" class="dual-slider-fill" style="left: 0%; width: 100%;"></div>
+                                        <input type="range" id="load-min-slider" class="dual-range-input" oninput="onLoadSliderDrag('min')">
+                                        <input type="range" id="load-max-slider" class="dual-range-input" oninput="onLoadSliderDrag('max')">
+                                    </div>
+                                    <div class="flex justify-between text-[10px] font-mono text-slate-400 mt-2.5">
+                                        <span id="load-bound-min-text">0.5</span>
+                                        <span id="load-active-count-text" class="font-semibold text-[#162b46] dark:text-indigo-400">All loads active</span>
+                                        <span id="load-bound-max-text">40</span>
+                                    </div>
+                                </div>
+
+                                <!-- Quick Load Presets -->
+                                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="applyLoadQuickPreset('ALL')" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-[11px] font-semibold transition">ALL</button>
+                                    <button type="button" onclick="applyLoadQuickPreset(0, 1)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-[11px] font-semibold transition">≤ 1</button>
+                                    <button type="button" onclick="applyLoadQuickPreset(1, 5)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-[11px] font-semibold transition">1 – 5</button>
+                                    <button type="button" onclick="applyLoadQuickPreset(5, 15)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-[11px] font-semibold transition">5 – 15</button>
+                                    <button type="button" onclick="applyLoadQuickPreset(15, 9999)" class="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-[11px] font-semibold transition">&gt; 15</button>
+                                </div>
                             </div>
                         </div>
 
@@ -281,11 +403,11 @@
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
                                 6. TARRIF (Multiple Choice)
                             </label>
-                            <button type="button" onclick="toggleMultiDropdown('tarrif')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
+                            <button type="button" onclick="toggleFilterDropdown('tarrif')" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition">
                                 <span id="tarrif-multi-label" class="truncate">TARRIF: ALL</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             </button>
-                            <div id="tarrif-multi-menu" class="hidden absolute left-0 mt-1.5 w-60 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
+                            <div id="tarrif-multi-menu" class="hidden absolute left-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 p-3">
                                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
                                     <span class="text-[11px] font-bold uppercase text-slate-400">Select Tarrif(s)</span>
                                     <div class="flex items-center gap-2">
@@ -294,7 +416,7 @@
                                     </div>
                                 </div>
                                 <input type="text" id="tarrif-multi-search" oninput="filterMultiOptionSearch('tarrif')" placeholder="Search tarrif..." class="w-full px-2.5 py-1.5 mb-2 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
-                                <div id="tarrif-multi-options" class="space-y-1 overflow-y-auto pr-1" style="max-height: 210px;"></div>
+                                <div id="tarrif-multi-options" class="space-y-1 overflow-y-auto pr-1 tall-filter-list"></div>
                             </div>
                         </div>
 
@@ -524,7 +646,7 @@
     <script>
         Chart.register(ChartDataLabels);
 
-        const EMBEDDED_SAMPLE_RECORDS = [{"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422000041", "CONSUMER_NAME": "PALIYA KAMJIBHAI LAKHAMJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427000449", "CONSUMER_NAME": "ASARI SAVJIBHAI LALJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29432000010", "CONSUMER_NAME": "BHUNESWARI MAHADEV MANDIR", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435005152", "CONSUMER_NAME": "TARAR KESARBHAI MAGANBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435101330", "CONSUMER_NAME": "PATEL RAMESHBHAI NARSINHBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438001018", "CONSUMER_NAME": "BHENSA LAKHMAJI SUKAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443006014", "CONSUMER_NAME": "PRAJAPATI CHHAGANBHAI DHULABHA", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444002403", "CONSUMER_NAME": "VANKAR LAKHABHAI HIRABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444002608", "CONSUMER_NAME": "VANKAR NATHABHAI PUNJABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444100910", "CONSUMER_NAME": "PANDYA JETHABHAI JIVABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444102670", "CONSUMER_NAME": "PARMAR SANJAYBHAI MOTIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446005728", "CONSUMER_NAME": "DAMOR DHIRUBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459100112", "CONSUMER_NAME": "BARANDA POPATBHAI FATABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459101372", "CONSUMER_NAME": "BODAT BIPINBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464001810", "CONSUMER_NAME": "ASARI NATHABHAI MOTIBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29466001213", "CONSUMER_NAME": "MANAT SALUBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445000625", "CONSUMER_NAME": "SADAT BECHARBHAI KALAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445002067", "CONSUMER_NAME": "SADAT RAMESHBHAI THAVRA", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457002482", "CONSUMER_NAME": "ASARI RATNABHAI CHHAGANBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446101271", "CONSUMER_NAME": "GARASIYA SAVJIBHAI JIVABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431100770", "CONSUMER_NAME": "NINAMA KODARBHAI PUNJABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404001279", "CONSUMER_NAME": "LIMAT BHURJIBHAI KARMAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29413002061", "CONSUMER_NAME": "GAMETI SUKIBEN RUPAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29415002840", "CONSUMER_NAME": "BARANDA RANJIT VAJABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431100797", "CONSUMER_NAME": "DAMA ISHVARBHAI BECHARBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444101916", "CONSUMER_NAME": "VANKAR RAMJIBHAI KHANABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444103285", "CONSUMER_NAME": "TARAR JIVABHAI PUJABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29466100920", "CONSUMER_NAME": "ASARI  MAGANBHAI KHUMABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403003618", "CONSUMER_NAME": "DAMOR RUPAGIBHAI RATNAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424102615", "CONSUMER_NAME": "PARMAR ASHOKBHAI SULEMANBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426100792", "CONSUMER_NAME": "PATEL KACHARABHAI LAVAJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446102286", "CONSUMER_NAME": "NINAMA ANJNABEN JAGDISHBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459001920", "CONSUMER_NAME": "BODAT SAVAJIBHAI MARTABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438005676", "CONSUMER_NAME": "NINAMA ALKHABHAI KAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29441005444", "CONSUMER_NAME": "SOLANKI MAHENDRA MANABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444007324", "CONSUMER_NAME": "PATLE MULA VAGHJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "4", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448000766", "CONSUMER_NAME": "PARMAR MONGABHAI VAJABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29462001146", "CONSUMER_NAME": "VADERA BHANUBHAI SURABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401134197", "CONSUMER_NAME": "PATEL JAYESHKUMAR KESHVLAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "2", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427001046", "CONSUMER_NAME": "BALEVIA MAHAVIRBHAI RAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434005191", "CONSUMER_NAME": "MOTHALIYA HARISHBHAI PUNJABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29452001445", "CONSUMER_NAME": "CHAMAR MAVAJIBHAI LALLUBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424004478", "CONSUMER_NAME": "TARAR PANAJI JIVAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435000983", "CONSUMER_NAME": "NAYI KESHAVLAL KODARLAL", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444008940", "CONSUMER_NAME": "PATEL LALJI KODAR", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "24"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401106169", "CONSUMER_NAME": "DAMOR JAYNTIBHAI BABUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404001910", "CONSUMER_NAME": "KATARA VIRJI KALA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404003506", "CONSUMER_NAME": "BODAR BHARATKUMAR MANGLAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424008627", "CONSUMER_NAME": "VARSAT VISHNUBHAI SURMAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424100868", "CONSUMER_NAME": "ALKHAJI CHHAGANBHAI KHANT", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "3", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459002838", "CONSUMER_NAME": "DAMOR RUPSINH KALA", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "7.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29433001761", "CONSUMER_NAME": "BHARVAD BABUBHAI HURABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29437002827", "CONSUMER_NAME": "KHARADI ARVINDBHAI DHULABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438006770", "CONSUMER_NAME": "LATA RAMJI BHURJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438011277", "CONSUMER_NAME": "BARANDA DINESHBHAI KHATRAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444003817", "CONSUMER_NAME": "PATEL MULJIBHAI DEVJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444102041", "CONSUMER_NAME": "PATEL PRABHABHAI BAHECHARBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444102882", "CONSUMER_NAME": "PANDYA SHANTILAL DAMABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444103170", "CONSUMER_NAME": "PATEL NARSINHBHAI PRABHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453001783", "CONSUMER_NAME": "BHAGORA LADUBEN HIRABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453002178", "CONSUMER_NAME": "BHAGORA NINDRAS DHARMA", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401015040", "CONSUMER_NAME": "KUKADIA SARDARBHAI MADHAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401059241", "CONSUMER_NAME": "UPADHAYAY KACHANBEN GIRISHBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401108412", "CONSUMER_NAME": "NINAMA JIVRAJBHAI AMRAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29402100059", "CONSUMER_NAME": "DAMOR NARSINHBHAI BHURJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422101123", "CONSUMER_NAME": "KOTVAL SALUJI BHANAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "3", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424004800", "CONSUMER_NAME": "ASARI DITAJI MANGLAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424008546", "CONSUMER_NAME": "ASARI GANGABEN SHAKRAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424102135", "CONSUMER_NAME": "KOTAVAL KACHARABHAI GALBABHAI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424103417", "CONSUMER_NAME": "PANDOR SHAMALBHAI  KODARBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424104219", "CONSUMER_NAME": "DAMOR NARESHBHAI ALKHABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426000984", "CONSUMER_NAME": "ASARI NANJIBHAI ALKHAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446000831", "CONSUMER_NAME": "PARGHI RAMESHBHAI SUKAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446001498", "CONSUMER_NAME": "KHARADI GOPALBHAI JIVAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459002137", "CONSUMER_NAME": "BARNADA SHARTHBHAI KHUMABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459101267", "CONSUMER_NAME": "BARANDA KAMLESHBHAI DAYHABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438012397", "CONSUMER_NAME": "BODAT BABUBHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448012888", "CONSUMER_NAME": "BHANGI JETHABHAI ALKHAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29454000942", "CONSUMER_NAME": "OJAT JIVAJI SALUJI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "10", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431101920", "CONSUMER_NAME": "DAMOR MOHANLAL RUPJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "14"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435100694", "CONSUMER_NAME": "PRABHABHAI KUBERBHAI PATEL", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438103678", "CONSUMER_NAME": "MALAVIYA AJAYBHAI SHANTILAL", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444002179", "CONSUMER_NAME": "VANKAR SHAMALBHAI REVABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444006107", "CONSUMER_NAME": "KESHAVKUMAR GOVINDBHAI VANKAR", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444009599", "CONSUMER_NAME": "CHAUHAN ARVINDBHAI LALUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448008953", "CONSUMER_NAME": "PATEL KANTIBHAI DAHYABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "3.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448010346", "CONSUMER_NAME": "THAKARDA RAMJI BHAVJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448011202", "CONSUMER_NAME": "VANKAR KANTIBHAI MAGAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448013590", "CONSUMER_NAME": "PRAJAPATI JOITABHAI HIRABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "12"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29456100189", "CONSUMER_NAME": "CHAUHAN RAJENDRASINH BALUSINH", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457003748", "CONSUMER_NAME": "NINAMA KANTIBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464000449", "CONSUMER_NAME": "PANDAV PRABHUBHAI KANJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464101881", "CONSUMER_NAME": "PANDOR NARENDRABHAI SOMABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401019339", "CONSUMER_NAME": "PATEL SAVJIBHAI MANORBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401038112", "CONSUMER_NAME": "BODAT LILABEN HARJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401041989", "CONSUMER_NAME": "LUHAR HASANBHAI RAHIMBHAI", "TARRIF": "NRGP", "CYCLE": "1", "CONTRACT_LOAD": "3", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401128065", "CONSUMER_NAME": "TRIVEDI LINABEN PARESHBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401128480", "CONSUMER_NAME": "SURESHKUMAR TOLARAM MEGHANI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "7", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404100706", "CONSUMER_NAME": "ASARI ARJUNBHAI KAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408003349", "CONSUMER_NAME": "PARMAR DINESHBHAI MANJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408004221", "CONSUMER_NAME": "PARMAR MUKESHBHAI RAMJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29413002428", "CONSUMER_NAME": "NINAMA VAJA JIVA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "9"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29413100870", "CONSUMER_NAME": "HOTH BABUBHAI MAKSIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "9"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422100909", "CONSUMER_NAME": "KOTVAL DHANJIBHAI LALJIBAHI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427000260", "CONSUMER_NAME": "KHARADI SOMAJI KALAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427001704", "CONSUMER_NAME": "DAMOR RAMESHBHAI SURJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459000983", "CONSUMER_NAME": "PARMAR JAYNTIBHAI MAGANBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "11"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29462000123", "CONSUMER_NAME": "DAMA SHANKARBHAI DHULABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "16"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29462001014", "CONSUMER_NAME": "VADERA VALJIBHAI SUKABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445100964", "CONSUMER_NAME": "KHARADI ASHISHBHAI CHIMANBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444000710", "CONSUMER_NAME": "PATEL NABUBEN JESHINGBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444001814", "CONSUMER_NAME": "BHANBHI DHANABHAI GALABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464001330", "CONSUMER_NAME": "ASARI DHIRABHAI KLYANBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444002977", "CONSUMER_NAME": "VIKRAMSINH KISHORSINH BHATI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427000368", "CONSUMER_NAME": "KHARADI JIVAJI SANKLAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427002662", "CONSUMER_NAME": "KHARADI ARVINDBHAI GOMAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404004103", "CONSUMER_NAME": "NINAMA MARTABHAI KAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401050317", "CONSUMER_NAME": "ASARI KANTIBHAI SOMABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "15"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29416000450", "CONSUMER_NAME": "SOTHA VIRJIBHAI DITABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401107491", "CONSUMER_NAME": "TABIYAD RATNABHAI KARMABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401054266", "CONSUMER_NAME": "DAMOR VADILAL GOMABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "11"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427101563", "CONSUMER_NAME": "KHARADI BIPIN AMRATBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401053855", "CONSUMER_NAME": "MODIYA SURAJIBHAI CHUNILAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401004480", "CONSUMER_NAME": "VAGHARTI ATMRAM KAMABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424001444", "CONSUMER_NAME": "NINANA GALJIBHAI GIVABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427002875", "CONSUMER_NAME": "DAMOR PRAVINBHAI MAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29416101443", "CONSUMER_NAME": "HOTHA SANJAYBHAI PRABHUDAS", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403003600", "CONSUMER_NAME": "DAMOR KANUBHAI RAPANAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29413000042", "CONSUMER_NAME": "BALEVIYA BACHUBHAI SAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404101389", "CONSUMER_NAME": "BODAR VIPULKUMAR BABUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401061300", "CONSUMER_NAME": "JODHAPUR ANGANVADI KENDRA", "TARRIF": "GLP", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401145180", "CONSUMER_NAME": "SOHILKUMAR BABUBHAI BHAGORA", "TARRIF": "NRGP", "CYCLE": "1", "CONTRACT_LOAD": "2", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401021791", "CONSUMER_NAME": "SHAH SHANTILAL MITHALAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "5.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431101700", "CONSUMER_NAME": "PARGI PUNABHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "14"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438103171", "CONSUMER_NAME": "LATA  AVINASHBHAI PANAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438103376", "CONSUMER_NAME": "BHAGORA HASMUKHBHAI DHARMABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431100037", "CONSUMER_NAME": "KHARADI NARANBHAI DHARMABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444000788", "CONSUMER_NAME": "PANCHAL BHARATKUMAR NATHALAL", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438008543", "CONSUMER_NAME": "PATEL CHANDRAKANT DUNGAR", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431100088", "CONSUMER_NAME": "NINAMA JASUBHAI SURAJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "8"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438010874", "CONSUMER_NAME": "KHANDETAR MATAJINU MANDIR", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446101913", "CONSUMER_NAME": "PANDOR JAYNTILAL RATNAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404002208", "CONSUMER_NAME": "BODAR AMRA JIVA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401015848", "CONSUMER_NAME": "SHEKH SALIMMAHMAD GULAMRASUL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401056366", "CONSUMER_NAME": "TRIVEDI RAHULPRADIPKUMAR", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401124477", "CONSUMER_NAME": "GAMETI RAMESHBHAI RUPSINH", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424001320", "CONSUMER_NAME": "PARMAR SULEMANBHAI PUNJRBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408000226", "CONSUMER_NAME": "GAMETI SURJIBHAI RUPABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29402100067", "CONSUMER_NAME": "TEJOT DANJIBHAI SURMAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401008744", "CONSUMER_NAME": "PATEL LAXMIBEN RAMANBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424103271", "CONSUMER_NAME": "BHAGORA KOKILABEN RATILAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401017018", "CONSUMER_NAME": "MANSURI PIRBHAI RASULBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404001490", "CONSUMER_NAME": "LIMBAT RAMJIBHAI VALJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446000378", "CONSUMER_NAME": "ASARI PUNAJI DETAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401021384", "CONSUMER_NAME": "MODIYA GELUBEN GOVINDBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29402100083", "CONSUMER_NAME": "DAMOR CHANDUBHAI MAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401034060", "CONSUMER_NAME": "BAROT JAYESHBHAI RUGHNATH", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446001366", "CONSUMER_NAME": "GAMETI RANCHHODBHAI SURJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401046212", "CONSUMER_NAME": "PANCHAL MUKESHKUMAR LAXMANDAS", "TARRIF": "NRGP", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401132267", "CONSUMER_NAME": "PARMAR RADHABEN GULABBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401107017", "CONSUMER_NAME": "SUTHAR BHAVANBHAI SHANKARBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401119937", "CONSUMER_NAME": "TABIYAR HEMANTBHAI CHANDUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "2", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426000623", "CONSUMER_NAME": "BADAR LAXMANBHAI SUKABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "2", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404001414", "CONSUMER_NAME": "GAMETI HIRABHAI SALUJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "4", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29461101279", "CONSUMER_NAME": "HINDUSTAN PETROLEUM CORPORATION LTD.", "TARRIF": "NRGP", "CYCLE": "8", "CONTRACT_LOAD": "10", "Since Month": "13"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408003063", "CONSUMER_NAME": "GAMETI NATHABHAI FULAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "3.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443101785", "CONSUMER_NAME": "PRAJAPATI RAMANBHAI MULCHANDBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448107226", "CONSUMER_NAME": "PATEL PIYUSHBHAI JITABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "12"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434000173", "CONSUMER_NAME": "MARIVAD HEMTAJI MADHAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448009291", "CONSUMER_NAME": "DESAI KESHUBHAI JIVJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29455000849", "CONSUMER_NAME": "KHARADI SAVJIBHAI KADVABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438000097", "CONSUMER_NAME": "KHANDER MATA MANDIR", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448013779", "CONSUMER_NAME": "BALEVA ROHIT VIRENDRA", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448005512", "CONSUMER_NAME": "PATEL GANGABHAI KHETABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "8"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448001533", "CONSUMER_NAME": "THAKAR KASHIRAM HARGOIVNDBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "12"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435102808", "CONSUMER_NAME": "MAHENDRASINH P SONGARA", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "2", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424003820", "CONSUMER_NAME": "CHOLVIYA AMRUTBHAI KAVAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29402000747", "CONSUMER_NAME": "VARSAT BABUBHAI BECHARJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446003512", "CONSUMER_NAME": "BHAGORA SAROJBEN ASWINBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401142807", "CONSUMER_NAME": "GAMETI GOBARBHAI DHANJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426100350", "CONSUMER_NAME": "BODAR PRAVINBHAI MAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424000820", "CONSUMER_NAME": "DON BACHUBHAI ADHELAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459002609", "CONSUMER_NAME": "NINAMA NAVINBHAI BABUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404001554", "CONSUMER_NAME": "ASARI POPATBHAI BADAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424002017", "CONSUMER_NAME": "CHOLAVIYA AMRUTBHAI RUPJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29413101230", "CONSUMER_NAME": "PANDOR JAGDISHBHAI KODARBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459101712", "CONSUMER_NAME": "BALEVIYA PRAVINBHAI SHAKRABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "11"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426000097", "CONSUMER_NAME": "BAJAT SOMABHAI RAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434003202", "CONSUMER_NAME": "KALASWA NAGJIBHAI DITABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424102445", "CONSUMER_NAME": "NINAMA HARSHADRAY LALJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "11"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448012969", "CONSUMER_NAME": "SARPANCH SHRE GRAMPANCHAYAT", "TARRIF": "WW.GP", "CYCLE": "5", "CONTRACT_LOAD": "40", "Since Month": "11"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424101821", "CONSUMER_NAME": "NINAMA ALKHABHAI KALABHAI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "3", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29432000150", "CONSUMER_NAME": "PATEL AMRUTBHAI PARBHABHAI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "7.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434101212", "CONSUMER_NAME": "BHURJIBHAI THAVRABHAI PANDOR", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427003979", "CONSUMER_NAME": "KHARADI AMRATBHAI DITAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424008155", "CONSUMER_NAME": "KHANT CHUNAJI ALKHAJI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438006788", "CONSUMER_NAME": "BHAGORA HIRAJI BHIMAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443003031", "CONSUMER_NAME": "BODAT NAVJIBHAI HIRABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444101886", "CONSUMER_NAME": "PATEL RONAKBHAI MULJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431003082", "CONSUMER_NAME": "NINAMA KALUBHAI SOMABHIA", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438008608", "CONSUMER_NAME": "NINAMA MANGLAJI ADHELAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453100463", "CONSUMER_NAME": "RABARI MADHABHAI HIRABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445001419", "CONSUMER_NAME": "NINAMA BHURJIBHAI SALUJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445101049", "CONSUMER_NAME": "DAMOR BHIMJIBHAI NAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435102050", "CONSUMER_NAME": "PATEL KALABHAI NATHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435003613", "CONSUMER_NAME": "BHAMBHI BABUBHAI DHULABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29451001824", "CONSUMER_NAME": "SUTHAR NARESHKUMAR CHANDULAL", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431101505", "CONSUMER_NAME": "BALEVIYA BABUBHAI DITABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431001799", "CONSUMER_NAME": "PATEL BHIKHABHAI PASHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448102402", "CONSUMER_NAME": "KHARADI SHARDABEN MANUBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "8", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29454000977", "CONSUMER_NAME": "PATEL AMRUTBHAI RAIYCHANDBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29451101365", "CONSUMER_NAME": "PATEL HITESHKUMAR LAVJIBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29454100408", "CONSUMER_NAME": "BHAGORA PUNABHAI MEGHABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "10"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453000671", "CONSUMER_NAME": "RATILALMANGALABHAI BHAGORA", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438012630", "CONSUMER_NAME": "BODAT ISHWAR KAVJI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424103026", "CONSUMER_NAME": "NINAMA BACHUBHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459001505", "CONSUMER_NAME": "BARANDA KANTIBHAI DEVJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403000384", "CONSUMER_NAME": "DAMOR KAMAJIBHAI BECHARJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29415002417", "CONSUMER_NAME": "BARNDA PUNAJI SALUJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401008868", "CONSUMER_NAME": "BAMANIYA MAGANBHAI KACHARABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425003254", "CONSUMER_NAME": "MALAVIYA DANJI BADAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "9"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459102239", "CONSUMER_NAME": "MUKESHKUMAR KANJIBHAI BARANDA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401113351", "CONSUMER_NAME": "GAMETI JIVABHAI NANJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401132020", "CONSUMER_NAME": "NINAMA MANUBHAI KODARBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401046239", "CONSUMER_NAME": "PARMAR NARENDRAKUMAR CHUNILAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "3.5", "Since Month": "9"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448105142", "CONSUMER_NAME": "BHAMBHAI MAHENDRABHAI DALABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "8"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29452002239", "CONSUMER_NAME": "MAKWANA DALPATJI NEMAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29452002280", "CONSUMER_NAME": "KHANT LALJI GALBAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403100044", "CONSUMER_NAME": "PARMAR AMARATBHAI BALABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29452100478", "CONSUMER_NAME": "ANGANVADI KENDRA NARODA 1", "TARRIF": "GLP", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29420101096", "CONSUMER_NAME": "RELIANCE JIO INFRATEL PVT.LTD.", "TARRIF": "NRGP", "CYCLE": "8", "CONTRACT_LOAD": "18", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446006279", "CONSUMER_NAME": "CHOLAVIYA PRAKASHBHAI BABUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408003365", "CONSUMER_NAME": "ASARI RASIKLAL RUPAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425000522", "CONSUMER_NAME": "DAMOR VELABHAI DHIRABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427100915", "CONSUMER_NAME": "KHARADI CHANDUBHAI KHIMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459101038", "CONSUMER_NAME": "BARNDA CHANDUBHAI MOTIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29456100120", "CONSUMER_NAME": "MAKVANA CHAMPABEN RANJITSINH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459002358", "CONSUMER_NAME": "DAMOR JAYANTIBHAI SOMAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401006784", "CONSUMER_NAME": "PANCHAL RAMAJIBHAI KHEMRAM", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29456100227", "CONSUMER_NAME": "MAKWANA AJMELSINH KANTISINH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401018057", "CONSUMER_NAME": "DARJI SANTOKBEN PUNJIRAM", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29456000656", "CONSUMER_NAME": "MAKWANA VANRAJSINH CHEHARSINH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29415000970", "CONSUMER_NAME": "BAMANIYA NANJIBHAI SABLAJI", "TARRIF": "A5", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "7"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459101704", "CONSUMER_NAME": "VAKSIBHAI ADHERABHAI DAMOR", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444002756", "CONSUMER_NAME": "BHATT RATILAL CHUNILAL", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444000320", "CONSUMER_NAME": "PATEL JAYESHKUMAR MOTIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448000871", "CONSUMER_NAME": "BHAMBHI JIVABHAI MULCHANDBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448006080", "CONSUMER_NAME": "BHAMBHI ARVINDBHAI R", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449000492", "CONSUMER_NAME": "PARMAR SONSINH MOHANSINH", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29466000306", "CONSUMER_NAME": "MANAT VINODKUMAR RAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445100972", "CONSUMER_NAME": "KALASVA KANUBHAI RANCHHODBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448000723", "CONSUMER_NAME": "BHAMBHI VAJABHAI MULCHANDBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448105355", "CONSUMER_NAME": "MANSURI KASAMBHAI ALARKHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444100251", "CONSUMER_NAME": "PATEL FALJIBHAI GOVINDBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457000900", "CONSUMER_NAME": "OJAT NATHABHAI SHAKARABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29460002463", "CONSUMER_NAME": "BARANDA  NANJIBHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449100519", "CONSUMER_NAME": "MANKADI GROUP GRAM PANCHYAT", "TARRIF": "WW.GP", "CYCLE": "3", "CONTRACT_LOAD": "3", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29437100900", "CONSUMER_NAME": "S.P.G.G.P MEDITIMBA", "TARRIF": "WW.GP", "CYCLE": "8", "CONTRACT_LOAD": "5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444011160", "CONSUMER_NAME": "PANDOR JAYANTI KHEMJI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449001804", "CONSUMER_NAME": "MAKVANA LAXMANSINH HIMATSINH", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449100900", "CONSUMER_NAME": "MAKWANA KALUSINH PUNJESINH", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449100772", "CONSUMER_NAME": "DHULIBEN PRATAPSINH PARMAR", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29452002492", "CONSUMER_NAME": "PARMAR KADVAJI SONAJI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449001685", "CONSUMER_NAME": "CHAUHAN BHURJIBHAI MAGAN", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29460005896", "CONSUMER_NAME": "ASARI SOMA SARDAR", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29433100301", "CONSUMER_NAME": "RATHOD SONIBEN BALSINH", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "6"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425003459", "CONSUMER_NAME": "NINAMA THAVARAJI JIVAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424006144", "CONSUMER_NAME": "NINAMA NARESHBHAI BECHARBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408100514", "CONSUMER_NAME": "ASARI VIKRAMBHAI SHKRABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424103298", "CONSUMER_NAME": "NINAM,A AMARABHAI MANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434100267", "CONSUMER_NAME": "KATARA BABUBHAI KALABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425102015", "CONSUMER_NAME": "KHARADI BHARATBHAI KHIMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426000291", "CONSUMER_NAME": "BODAR VISHRAMBHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408002083", "CONSUMER_NAME": "KATARA THAVRAJIBHAI MANJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403001330", "CONSUMER_NAME": "SADAT BHURJIBHAI NATHA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29459000886", "CONSUMER_NAME": "BARANDA KANTIBHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425002410", "CONSUMER_NAME": "NINAMA RUPAJI KALAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408002440", "CONSUMER_NAME": "ASARI SHIVRAM RAMAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425102350", "CONSUMER_NAME": "KHARADI DILIPBHAI VALJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29436102089", "CONSUMER_NAME": "DAMA SHAILESHBHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401126569", "CONSUMER_NAME": "BHAGORA RAJESHBHAI SHANKARBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401109818", "CONSUMER_NAME": "HOTHA LAXMANBHAI BABUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401015546", "CONSUMER_NAME": "CHAUHAN HIRABHAI JIVABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404002674", "CONSUMER_NAME": "KHARADI HIMMATBHAI. S.", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401006865", "CONSUMER_NAME": "SURAJMAL DHANAJIBHAI NAI", "TARRIF": "NRGP", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29452100567", "CONSUMER_NAME": "ANGANVADI KRNDRA NAVA NARODA", "TARRIF": "GLP", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401132330", "CONSUMER_NAME": "PATEL BHARATBHAI KANJIBHAI", "TARRIF": "NRGP", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449101981", "CONSUMER_NAME": "CHAUHAN BHIKHUSINH  UDESINH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "1", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408102444", "CONSUMER_NAME": "SAROJBEN KISHORBHAI KATARA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "2", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425004080", "CONSUMER_NAME": "PARMAR BABUBHAI SOMABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "2", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448114249", "CONSUMER_NAME": "SENAPATI S.R.P GROUP-6 -MUDETI", "TARRIF": "NRGP", "CYCLE": "5", "CONTRACT_LOAD": "12", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443101270", "CONSUMER_NAME": "CHAUHAN BHARATSINH  SURENDRASINH", "TARRIF": "NRGP", "CYCLE": "5", "CONTRACT_LOAD": "6.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408101626", "CONSUMER_NAME": "PARMAR VARIBEN  KANAJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "5"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29436101970", "CONSUMER_NAME": "PRAJAPAT PRAKASHBHAI JIVABHAI", "TARRIF": "A2", "CYCLE": "1", "CONTRACT_LOAD": "5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444100618", "CONSUMER_NAME": "PATEL RAGHJIBHAI BHEMABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449100098", "CONSUMER_NAME": "CHAMTHA JIVABHAI MERUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443003619", "CONSUMER_NAME": "ASARI PRABHUBHAI SALUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29455006952", "CONSUMER_NAME": "BODAT SALUBHAI HOMABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448100701", "CONSUMER_NAME": "FAKIR ISMAILBHAI MAHMADBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444101568", "CONSUMER_NAME": "TARAR JAVANBHAI LALABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438009027", "CONSUMER_NAME": "BODAT BALUBHAI NANJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443006669", "CONSUMER_NAME": "ASARI RAMESHBHAI BHANUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443006383", "CONSUMER_NAME": "BODAT PRATAPBHAI NAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438007172", "CONSUMER_NAME": "KATARA BABU FATA", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438001620", "CONSUMER_NAME": "BHAGORA MANGLAJI BADAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438000410", "CONSUMER_NAME": "PATEL BHAICHAND SHANKARBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448000731", "CONSUMER_NAME": "PARMAR AMRUTBHAI KALABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453000604", "CONSUMER_NAME": "BHAGORA BHURABHAI DALABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464101539", "CONSUMER_NAME": "PANDOR RAMESHBHAI CHANDUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448009577", "CONSUMER_NAME": "BHAMBHI BHIKHABHAI KALABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448009585", "CONSUMER_NAME": "BHAMBHI VINODBHAI KUBERBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457004272", "CONSUMER_NAME": "GAMETI RAMJIBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29460003419", "CONSUMER_NAME": "ASARI CHANDUBHAI FATAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457000838", "CONSUMER_NAME": "PARGHI RAMJIBHAI KANJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438006427", "CONSUMER_NAME": "KHAR NATVARJI KAMJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438101179", "CONSUMER_NAME": "BHAGORA SURESHBHAI BABUBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453001740", "CONSUMER_NAME": "BHAGORA HARJIBHAI KABABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435101054", "CONSUMER_NAME": "PATEL SEVALBHAI SADABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448101236", "CONSUMER_NAME": "PATELRAMANBHAI NATHUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449001138", "CONSUMER_NAME": "MAKWANA ALUSINH MANSINH", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "4", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445002296", "CONSUMER_NAME": "NINAMA SAVJIBHAI DITABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "15", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438012737", "CONSUMER_NAME": "BARANDA NAVJIBHAI NATHABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29441101273", "CONSUMER_NAME": "KUMBHAR KODARBHAI VALABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29454100904", "CONSUMER_NAME": "KALASVA SURPALBHAI SUKABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29462100535", "CONSUMER_NAME": "VADERA ARVINDBHAI VECHATBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "4"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425001553", "CONSUMER_NAME": "GAMETI DHULAJI JIVAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404002259", "CONSUMER_NAME": "BODAR RUPAJI DEVAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404000159", "CONSUMER_NAME": "BADAR JIVAJI DITAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422002567", "CONSUMER_NAME": "KOTWAL PUNAJI MADHABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427000511", "CONSUMER_NAME": "MODIYA KHATUJI MANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446009464", "CONSUMER_NAME": "DIXIT RAMABEN VAMANKUMAR", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446005132", "CONSUMER_NAME": "NINAMA PRAVIN KHEMAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434004578", "CONSUMER_NAME": "PANDOR MAGANBHAI KAMJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29404002860", "CONSUMER_NAME": "BODAR VISHARAM DITA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29436100450", "CONSUMER_NAME": "KHARADI AMRUTBHAI RUPABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434002761", "CONSUMER_NAME": "DABHI DILIPBHAI ALKHABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401046271", "CONSUMER_NAME": "ASARI BADABHAI MARTABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401123560", "CONSUMER_NAME": "GAMETI RAHULBHAI KADVABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401004862", "CONSUMER_NAME": "PARMAR VIRCHANDBHAI D", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29413002312", "CONSUMER_NAME": "MAHAODA ISHVARBHAI ADHELA", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401129495", "CONSUMER_NAME": "DAMOR JAYESHKUMAR BHURJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401013470", "CONSUMER_NAME": "TRIVEDI RITABEN JETHABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408000617", "CONSUMER_NAME": "DAMOR NANIJIBHAI VALJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29415100729", "CONSUMER_NAME": "BHAGORA BHURJIBHAI BALUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29446100380", "CONSUMER_NAME": "GAMETI SUBHASHCHANDRA RUPSINH", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403003707", "CONSUMER_NAME": "DAMOR NARANBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29415000600", "CONSUMER_NAME": "BHAGORA BHURAJI KALAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29416001791", "CONSUMER_NAME": "BAJAT SOMAJI DHANJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425002797", "CONSUMER_NAME": "KOTWAL CHHAGNBHAI SUKAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424001240", "CONSUMER_NAME": "CHOLVIYA KAVJIBHAI SHAKARAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401101396", "CONSUMER_NAME": "ASARI ASHVINBHAI BABULAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403003863", "CONSUMER_NAME": "DAMOR KANTIBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434002524", "CONSUMER_NAME": "KATARA PUNAJI KALAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401041105", "CONSUMER_NAME": "NINAMA MANJIBHAI THAVRAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426000011", "CONSUMER_NAME": "BAJAT NANJIBHAI MADHABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427000716", "CONSUMER_NAME": "BALAVIA SHANKERBHAI KAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29427004371", "CONSUMER_NAME": "MODIYA PRAVIN KAHTUJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425002983", "CONSUMER_NAME": "KHARADI NANJI GOBARAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422100933", "CONSUMER_NAME": "PALIYA RANJITBHAI KAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401105928", "CONSUMER_NAME": "PANDYA KETANKUMAR  MULJIBHAI", "TARRIF": "NRGP", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401034648", "CONSUMER_NAME": "BAMANIYA VINODKUMAR NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401110980", "CONSUMER_NAME": "KHATRI PRADIPKUMAR GOPALDAS", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425102228", "CONSUMER_NAME": "NINAMA  MANAJIBHAI  NAGAJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401050376", "CONSUMER_NAME": "ACHARY SHREE SANCHALAK SHREE", "TARRIF": "GLP", "CYCLE": "1", "CONTRACT_LOAD": "1.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403000570", "CONSUMER_NAME": "ASARI AMRUTBHAI NEMABHI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "2.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401114102", "CONSUMER_NAME": "SONI  GITABEN MAHENDRABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "5.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401050058", "CONSUMER_NAME": "LADHA CHHOTULAL BHAGBATILAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "1.5", "Since Month": "3"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29461000324", "CONSUMER_NAME": "GOSWAMI VASANTPURI REVAPURI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403003200", "CONSUMER_NAME": "TARAR JAYANTIBHAI BALUBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29419002721", "CONSUMER_NAME": "BAMNIYA ASHOKBHAI SHANKARBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443101840", "CONSUMER_NAME": "ASODA PRAVINBHAI NAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444102092", "CONSUMER_NAME": "PRAJAPATI DALJIBHAI MOTIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444101789", "CONSUMER_NAME": "PRAJAPATI BHARATBHAI DALJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449100977", "CONSUMER_NAME": "PUJARA KACHARAJI NATHAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444008002", "CONSUMER_NAME": "RABARI KARMAJI VIRAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435004318", "CONSUMER_NAME": "CHENVA PSHABHAI NATHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444002594", "CONSUMER_NAME": "PARMAR JIVABHAI MOTIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438005501", "CONSUMER_NAME": "PATEL AMBABEN SHIVABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29451100288", "CONSUMER_NAME": "PATEL JIVIBEN GIRDHARBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464000295", "CONSUMER_NAME": "PANDAV DIJAJI SURJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464000260", "CONSUMER_NAME": "PANDAV JIVAJI HARJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29439001585", "CONSUMER_NAME": "THAKARADA KANKUBEN MOHANBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29455101688", "CONSUMER_NAME": "GAMETI MARULBHAI MAGANBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29455004240", "CONSUMER_NAME": "BHAGORA BHUPATBHAI RAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449101515", "CONSUMER_NAME": "PARMAR VIKRAMSINH DIPSINH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424103603", "CONSUMER_NAME": "KOTWAL SOMABHAI MAGANBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444006654", "CONSUMER_NAME": "GARO PUNABHAI KALABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29439004533", "CONSUMER_NAME": "GOSWAMI KALILASHGIRI R.", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29460005403", "CONSUMER_NAME": "ASARI BABU DHANJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29466000748", "CONSUMER_NAME": "BODAR JAYANTIBHAI PASHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29451102582", "CONSUMER_NAME": "PATEL SAVITABEN RAMJIBHAI JIVABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453100170", "CONSUMER_NAME": "BHAGORA RANJITBHAI SHANKARBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457005112", "CONSUMER_NAME": "PARGI SURAJIBHAI KANJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431100061", "CONSUMER_NAME": "MODIYA ASHOKBHAI VALJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29441000213", "CONSUMER_NAME": "CHENVA GITABEN DIPAKBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29449100837", "CONSUMER_NAME": "PARMAR LALSIH DIPSIH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444000664", "CONSUMER_NAME": "PATEL DHIRABHAI SEVALBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448003692", "CONSUMER_NAME": "JOSHI BHURALAL NARMADASHANKAR", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29439004673", "CONSUMER_NAME": "PATEL SARDARBHAI NARJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444008185", "CONSUMER_NAME": "PANDYA JITENDRAPRASAD BECHAR", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29438105778", "CONSUMER_NAME": "MENAT MAHESHBHAI CHANDUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29445000862", "CONSUMER_NAME": "SADAT RAGHJI JIVAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457001958", "CONSUMER_NAME": "KATARA KODARBHAI DITAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444009190", "CONSUMER_NAME": "PATEL CHAGANBHAI PATHUBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29455004046", "CONSUMER_NAME": "KHARADI CHUNIBHAI PUNJABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448115210", "CONSUMER_NAME": "PATEL MITESHKUMAR JETHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444102920", "CONSUMER_NAME": "PATEL JESHINGBHAI FALJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457003950", "CONSUMER_NAME": "PARMAR JYOTSNABEN KIRANSINH", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444000745", "CONSUMER_NAME": "PANCHAL KACHARABHAI R", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448005601", "CONSUMER_NAME": "PATEL JETHABAHI MADHABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29447005764", "CONSUMER_NAME": "KHARADI RAMESH DITAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464001739", "CONSUMER_NAME": "ASARI LAXMANBHAI SINGABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444000613", "CONSUMER_NAME": "PATEL KANJIBHAI PANABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29437003769", "CONSUMER_NAME": "NINAMA KALIBEN RUPSIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29460005241", "CONSUMER_NAME": "BARANDA KIRITBHAI MANJIBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29451102060", "CONSUMER_NAME": "MAKWANA DHIRUBHAI GALBABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448016093", "CONSUMER_NAME": "DESAI ILABEN MOHANBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29460000789", "CONSUMER_NAME": "NINAMA NANJIBHAI MANGLAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448000693", "CONSUMER_NAME": "BHAMBHI MULABHAI VAJABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448012829", "CONSUMER_NAME": "CHENVA RAJESH JIVA", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453100684", "CONSUMER_NAME": "ANGANVADI KENDRA NAKHI", "TARRIF": "GLP", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464101890", "CONSUMER_NAME": "PANDOR BHURJIBHAI JIVABHAI C/O RAMDEVPIR MANDIR", "TARRIF": "NRGP", "CYCLE": "3", "CONTRACT_LOAD": "1", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444103552", "CONSUMER_NAME": "RABARI RANAJI JOITAJI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "1", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29444103340", "CONSUMER_NAME": "SUTHAR RAMANBHAI DAHYABHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "1", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29439102837", "CONSUMER_NAME": "PANCHAL DAHYABHAI SHAMALBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "1", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29450100837", "CONSUMER_NAME": "MAKVANA KESHARISINH SHIVSINH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "1", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29447102450", "CONSUMER_NAME": "EXECUTIVE ENGR.(CONST)DO,HMT", "TARRIF": "GLP.SL", "CYCLE": "8", "CONTRACT_LOAD": "6", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401116300", "CONSUMER_NAME": "DAMOR JIGNESHBHAI MANJIBHAI", "TARRIF": "NRGP", "CYCLE": "8", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401148040", "CONSUMER_NAME": "PANCHAL MUKESHBHAI PRABHUDAS", "TARRIF": "NRGP", "CYCLE": "8", "CONTRACT_LOAD": "3", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29455000547", "CONSUMER_NAME": "TRIVEDI SHANTILAL PURSHOTTAMDAS", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "3", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448115539", "CONSUMER_NAME": "PANCHAL POPATBHAI MULCHANDBHAI", "TARRIF": "RGPR", "CYCLE": "3", "CONTRACT_LOAD": "3", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29433100255", "CONSUMER_NAME": "CHAUHAN KESHRISINH VIRSINH", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "3", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29437004471", "CONSUMER_NAME": "ASARI JIVA DEVJI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "3", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29454000969", "CONSUMER_NAME": "PATEL MAGANBHAI JETHABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "10", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29448108265", "CONSUMER_NAME": "BARIYA DILIPBHAI NANJIBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29441008346", "CONSUMER_NAME": "CHARAH DAHYABHAI GAGJIBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29454100530", "CONSUMER_NAME": "PATEL KESHARBHAI RAYCHANDBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457101502", "CONSUMER_NAME": "GAMETI DINESHABHAI SOMABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "7.5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453100978", "CONSUMER_NAME": "BHAGORA PRAKASHBHAI MAVJIBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29441101346", "CONSUMER_NAME": "BHAMBHI ALKHABHAI VIRABHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29455002833", "CONSUMER_NAME": "BHAGORA DHULA MANA", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29457101189", "CONSUMER_NAME": "DAMOR JIVABHAI KAVAJIBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29450100187", "CONSUMER_NAME": "MAKWANA DIPSINH MOHANSINH", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29460004571", "CONSUMER_NAME": "PANDOR VALJIBHAI SALUBHAI", "TARRIF": "A2", "CYCLE": "3", "CONTRACT_LOAD": "5", "Since Month": "2"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422102375", "CONSUMER_NAME": "ASARI ARVINDKUMAR NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29420001121", "CONSUMER_NAME": "ASARI BADABHAI MARTABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29447002366", "CONSUMER_NAME": "BAROT YOGESHBHAI GIRDHARBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29420100731", "CONSUMER_NAME": "VANZARA RAJESHBHAI SUREBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403000180", "CONSUMER_NAME": "BAMNIYA BECHARBHAI DHULABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422002583", "CONSUMER_NAME": "PALIYA BABUBHAI SUKAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443001438", "CONSUMER_NAME": "BHANBHI KALABHAI PARAGBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29420001474", "CONSUMER_NAME": "TARAR KANTIBHAI KADAVABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424104030", "CONSUMER_NAME": "VARSAT CHANDUBHAI LALJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29434000041", "CONSUMER_NAME": "KALASWA LALJIBHAI KANJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443006731", "CONSUMER_NAME": "PRAJAPTI GIRISHBHAI RAMANBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435001742", "CONSUMER_NAME": "BHAMBHI JIVABHAI MANEKBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424102763", "CONSUMER_NAME": "VARSAT KIRITBHAI KHEMABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422101182", "CONSUMER_NAME": "PALIYA RUPSIH MEGHAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29464002670", "CONSUMER_NAME": "KHARADI LADUBEN DHANJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29435005624", "CONSUMER_NAME": "PARMAR ASHOLBHAI NATHABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29439001542", "CONSUMER_NAME": "THAKARADA DIVEABEN SARDARBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29420000060", "CONSUMER_NAME": "BAROT BHAVANSINH DALAPATSINH", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401010196", "CONSUMER_NAME": "VANKAR KODARBHAI KHEMABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401122792", "CONSUMER_NAME": "SUTHAR SANJAYBHAI DAHYABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29453001392", "CONSUMER_NAME": "BHAGORA MUKESHBHAI KAVJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424008244", "CONSUMER_NAME": "ASARI PRADIPBHAI KANTILAL", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401106053", "CONSUMER_NAME": "DAMOR SURESHBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401115877", "CONSUMER_NAME": "MAKRANI IRFANKHAN NAVABKHAN", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401015015", "CONSUMER_NAME": "TARAR SOMAJI DHULAJI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401060240", "CONSUMER_NAME": "BHAGORA NARSHIHBHAI KHATUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401012857", "CONSUMER_NAME": "PATEL DYALJIBHAI JETHABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401013462", "CONSUMER_NAME": "TRIVEDI SHANTABEN HARISHANKAR", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401034419", "CONSUMER_NAME": "GAMETI LAXMANBHAI MANJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29415001518", "CONSUMER_NAME": "BARANDA MANJIBHAI DHARMAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425000638", "CONSUMER_NAME": "NINAMA RAMJIBHAI VELAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401035539", "CONSUMER_NAME": "PANDOR DHULAJI KANJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422005205", "CONSUMER_NAME": "DAMOR BHARAT RAVJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408102541", "CONSUMER_NAME": "ASARI CHANDUBHAI VAKHSINH", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401108943", "CONSUMER_NAME": "GAMETI SUBHASHBHAI KANTIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29443007100", "CONSUMER_NAME": "TABIYAD VANRAJBHAI SHAILESHBHA", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424003200", "CONSUMER_NAME": "VARSAT SHAKRAJI LALAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29424002378", "CONSUMER_NAME": "KHARADI VALJIBHAI NAGJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401123489", "CONSUMER_NAME": "MODIYA NAGINBHAI CHANDUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29415004037", "CONSUMER_NAME": "BARANDA LAXMANBHAI SUKAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29419100448", "CONSUMER_NAME": "MAKVANA SHAMALBHAI KACHRABHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401052506", "CONSUMER_NAME": "GAMETI SAVITABEN BALUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422005841", "CONSUMER_NAME": "KOTWAL SHAILESHBHAI MANUBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403002620", "CONSUMER_NAME": "PANDOR KANTIBHAI KAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401021643", "CONSUMER_NAME": "GAMETI KANTIBHAI JIVAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29401052220", "CONSUMER_NAME": "MANSURI JANUBHAI KODARBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408001966", "CONSUMER_NAME": "DAMOR JIVAJI BECHARJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29403003634", "CONSUMER_NAME": "DAMOR KAVJIBHAI MAGABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29426100296", "CONSUMER_NAME": "LATA DHULJIBHAI NANJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408101758", "CONSUMER_NAME": "PARMAR KALPESHBHAI ASHVINBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425103445", "CONSUMER_NAME": "NINAMA SURESHBHAI DHULAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29431102374", "CONSUMER_NAME": "NINAMA GULABBHAI KAVJIBHAI", "TARRIF": "RGPR", "CYCLE": "8", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29408100310", "CONSUMER_NAME": "ASARI MAHESHBHAI LAXMANBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422101921", "CONSUMER_NAME": "ASARI SANJAYBHAI KAMJIBHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29425003750", "CONSUMER_NAME": "DAMOR RUPAJI VAJAJI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}, {"CIRCLE_NAME": "HIMMATNAGAR O&M", "DIVISION_NAME": "BHILODA", "SUBDIV_NAME": "BHILODA-1", "CONSUMER_NO": "29422002850", "CONSUMER_NAME": "PALIYA KANJIBHAI RATNABHAI", "TARRIF": "RGPR", "CYCLE": "1", "CONTRACT_LOAD": "0.5", "Since Month": "1"}];
+        ,
 
         let uiConfig = window.__CUSTOM_UI_CONFIG__ || {
             title: 'Faulty Meter Insights - One-Page Summary',
@@ -668,13 +790,16 @@
             division: 'ALL',
             subdiv: 'ALL',
             cycles: [],
-            loads: [],
+            loadBoundMin: 0.5,
+            loadBoundMax: 40,
+            loadMin: 0.5,
+            loadMax: 40,
             tarrifs: [],
             month: 'ALL',
             streak: 'ALL'
         };
 
-        let tableDrillMode = 'summary'; // 'summary' (Circle -> Division -> Subdivision) | 'consumer' (Consumer-wise records)
+        let tableDrillMode = 'summary';
         let chartInstances = {};
         let currentExportRows = [];
         let currentExportType = 'summary';
@@ -692,10 +817,19 @@
                 renderAllCharts();
             });
 
+            // Close all dropdown menus when clicking outside their wrappers
             document.addEventListener('click', (e) => {
-                ['cycle', 'load', 'tarrif'].forEach(type => {
-                    const wrap = document.getElementById(`${type}-multi-wrapper`);
-                    const menu = document.getElementById(`${type}-multi-menu`);
+                const dropdownMap = [
+                    { wrap: 'circle-filter-wrapper', menu: 'circle-filter-menu' },
+                    { wrap: 'division-filter-wrapper', menu: 'division-filter-menu' },
+                    { wrap: 'subdiv-filter-wrapper', menu: 'subdiv-filter-menu' },
+                    { wrap: 'cycle-multi-wrapper', menu: 'cycle-multi-menu' },
+                    { wrap: 'load-range-wrapper', menu: 'load-range-menu' },
+                    { wrap: 'tarrif-multi-wrapper', menu: 'tarrif-multi-menu' }
+                ];
+                dropdownMap.forEach(item => {
+                    const wrap = document.getElementById(item.wrap);
+                    const menu = document.getElementById(item.menu);
                     if (wrap && menu && !wrap.contains(e.target)) {
                         menu.classList.add('hidden');
                     }
@@ -705,9 +839,33 @@
             setupCustomizeForm();
             await tryLoadExternalGzipData();
             applyUIConfig();
+            syncLoadBoundsFromReport();
             populateAllFilterControls();
             renderDashboard();
         });
+
+        function toggleFilterDropdown(type) {
+            const menuIds = {
+                circle: 'circle-filter-menu',
+                division: 'division-filter-menu',
+                subdiv: 'subdiv-filter-menu',
+                cycle: 'cycle-multi-menu',
+                load: 'load-range-menu',
+                tarrif: 'tarrif-multi-menu'
+            };
+            Object.entries(menuIds).forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (key === type) el.classList.toggle('hidden');
+                else el.classList.add('hidden');
+            });
+        }
+
+        function closeAllFilterDropdowns() {
+            ['circle-filter-menu', 'division-filter-menu', 'subdiv-filter-menu', 'cycle-multi-menu', 'load-range-menu', 'tarrif-multi-menu'].forEach(id => {
+                document.getElementById(id)?.classList.add('hidden');
+            });
+        }
 
         function setTableDrillMode(mode) {
             tableDrillMode = mode;
@@ -821,26 +979,181 @@
             });
         }
 
-        // --- MULTI-CHOICE DROPDOWNS FOR CYCLE, CONTRACT_LOAD, TARRIF ---
-        function toggleMultiDropdown(type) {
-            ['cycle', 'load', 'tarrif'].forEach(t => {
-                const menu = document.getElementById(`${t}-multi-menu`);
-                if (!menu) return;
-                if (t === type) menu.classList.toggle('hidden');
-                else menu.classList.add('hidden');
-            });
+        // --- CONTRACT_LOAD MIN/MAX BOXES & DUAL SLIDING BAR ---
+        function syncLoadBoundsFromReport() {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const lOpts = rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
+            const nums = lOpts.map(o => parseFloat(o.value)).filter(n => !isNaN(n));
+            const bMin = nums.length > 0 ? Math.min(...nums) : 0;
+            const bMax = nums.length > 0 ? Math.max(...nums) : 40;
+
+            filterState.loadBoundMin = bMin;
+            filterState.loadBoundMax = bMax;
+            filterState.loadMin = bMin;
+            filterState.loadMax = bMax;
+            setupLoadRangeUI();
         }
 
+        function setupLoadRangeUI() {
+            const bMin = filterState.loadBoundMin;
+            const bMax = filterState.loadBoundMax;
+            const step = (bMax - bMin) <= 20 ? 0.1 : 0.5;
+
+            const minSlider = document.getElementById('load-min-slider');
+            const maxSlider = document.getElementById('load-max-slider');
+            const minInput = document.getElementById('load-min-input');
+            const maxInput = document.getElementById('load-max-input');
+
+            if (minSlider && maxSlider) {
+                minSlider.min = bMin;
+                minSlider.max = bMax;
+                minSlider.step = step;
+                minSlider.value = filterState.loadMin;
+
+                maxSlider.min = bMin;
+                maxSlider.max = bMax;
+                maxSlider.step = step;
+                maxSlider.value = filterState.loadMax;
+            }
+            if (minInput && maxInput) {
+                minInput.min = bMin;
+                minInput.max = bMax;
+                minInput.value = filterState.loadMin;
+                maxInput.min = bMin;
+                maxInput.max = bMax;
+                maxInput.value = filterState.loadMax;
+            }
+            const bMinText = document.getElementById('load-bound-min-text');
+            const bMaxText = document.getElementById('load-bound-max-text');
+            if (bMinText) bMinText.textContent = bMin;
+            if (bMaxText) bMaxText.textContent = bMax;
+
+            updateLoadSliderVisuals();
+        }
+
+        function isLoadRangeActive() {
+            return filterState.loadMin > filterState.loadBoundMin + 1e-6 ||
+                   filterState.loadMax < filterState.loadBoundMax - 1e-6;
+        }
+
+        function updateLoadSliderVisuals() {
+            const bMin = filterState.loadBoundMin;
+            const bMax = filterState.loadBoundMax;
+            const span = (bMax - bMin) || 1;
+            const leftPct = Math.max(0, Math.min(100, ((filterState.loadMin - bMin) / span) * 100));
+            const rightPct = Math.max(0, Math.min(100, ((filterState.loadMax - bMin) / span) * 100));
+
+            const fill = document.getElementById('load-slider-fill');
+            if (fill) {
+                fill.style.left = leftPct + '%';
+                fill.style.width = Math.max(0, rightPct - leftPct) + '%';
+            }
+
+            const labelEl = document.getElementById('load-range-label');
+            const sideEl = document.getElementById('sidebar-scope-load');
+            const countTextEl = document.getElementById('load-active-count-text');
+
+            const active = isLoadRangeActive();
+            const textStr = active ? `${filterState.loadMin} – ${filterState.loadMax}` : 'ALL';
+            if (labelEl) labelEl.textContent = `CONTRACT_LOAD: ${textStr}`;
+            if (sideEl) sideEl.textContent = `CONTRACT_LOAD: ${textStr}`;
+            if (countTextEl) {
+                countTextEl.textContent = active
+                    ? `Range: ${filterState.loadMin} to ${filterState.loadMax}`
+                    : `All loads (${bMin} – ${bMax})`;
+            }
+        }
+
+        function onLoadSliderDrag(handle) {
+            const minSlider = document.getElementById('load-min-slider');
+            const maxSlider = document.getElementById('load-max-slider');
+            const minInput = document.getElementById('load-min-input');
+            const maxInput = document.getElementById('load-max-input');
+
+            let vMin = parseFloat(minSlider.value);
+            let vMax = parseFloat(maxSlider.value);
+
+            if (handle === 'min' && vMin > vMax) {
+                vMin = vMax;
+                minSlider.value = vMin;
+            } else if (handle === 'max' && vMax < vMin) {
+                vMax = vMin;
+                maxSlider.value = vMax;
+            }
+
+            filterState.loadMin = vMin;
+            filterState.loadMax = vMax;
+            if (minInput) minInput.value = vMin;
+            if (maxInput) maxInput.value = vMax;
+
+            updateLoadSliderVisuals();
+            renderCrossFilterChips();
+            renderDashboard();
+        }
+
+        function onLoadInputBoxChange(handle) {
+            const minSlider = document.getElementById('load-min-slider');
+            const maxSlider = document.getElementById('load-max-slider');
+            const minInput = document.getElementById('load-min-input');
+            const maxInput = document.getElementById('load-max-input');
+
+            let vMin = parseFloat(minInput.value);
+            let vMax = parseFloat(maxInput.value);
+            if (isNaN(vMin)) vMin = filterState.loadBoundMin;
+            if (isNaN(vMax)) vMax = filterState.loadBoundMax;
+
+            vMin = Math.max(filterState.loadBoundMin, Math.min(filterState.loadBoundMax, vMin));
+            vMax = Math.max(filterState.loadBoundMin, Math.min(filterState.loadBoundMax, vMax));
+
+            if (handle === 'min' && vMin > vMax) {
+                vMax = vMin;
+                maxInput.value = vMax;
+            } else if (handle === 'max' && vMax < vMin) {
+                vMin = vMax;
+                minInput.value = vMin;
+            }
+
+            filterState.loadMin = vMin;
+            filterState.loadMax = vMax;
+            if (minSlider) minSlider.value = vMin;
+            if (maxSlider) maxSlider.value = vMax;
+
+            updateLoadSliderVisuals();
+            renderCrossFilterChips();
+            renderDashboard();
+        }
+
+        function applyLoadQuickPreset(minVal, maxVal) {
+            if (minVal === 'ALL') {
+                resetContractLoadRange();
+                return;
+            }
+            const clampedMin = Math.max(filterState.loadBoundMin, Math.min(filterState.loadBoundMax, minVal));
+            const clampedMax = Math.max(clampedMin, Math.min(filterState.loadBoundMax, maxVal));
+            filterState.loadMin = clampedMin;
+            filterState.loadMax = clampedMax;
+            setupLoadRangeUI();
+            renderCrossFilterChips();
+            renderDashboard();
+        }
+
+        function resetContractLoadRange() {
+            filterState.loadMin = filterState.loadBoundMin;
+            filterState.loadMax = filterState.loadBoundMax;
+            setupLoadRangeUI();
+            renderCrossFilterChips();
+            renderDashboard();
+        }
+
+        // --- MULTI-CHOICE DROPDOWNS FOR CYCLE & TARRIF ---
         function getMultiOptionArray(type) {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
             if (type === 'cycle') return rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
-            if (type === 'load') return rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
             return rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
         }
 
         function getSelectedArrayRef(type) {
             if (type === 'cycle') return filterState.cycles;
-            if (type === 'load') return filterState.loads;
             return filterState.tarrifs;
         }
 
@@ -951,7 +1264,6 @@
 
         function clearMultiField(type) {
             if (type === 'cycle') filterState.cycles = [];
-            else if (type === 'load') filterState.loads = [];
             else filterState.tarrifs = [];
 
             const searchInput = document.getElementById(`${type}-multi-search`);
@@ -964,15 +1276,12 @@
 
         function updateMultiDropdownLabels() {
             const cLabel = document.getElementById('cycle-multi-label');
-            const lLabel = document.getElementById('load-multi-label');
             const tLabel = document.getElementById('tarrif-multi-label');
 
             const cTotal = getMultiOptionArray('cycle').length;
-            const lTotal = getMultiOptionArray('load').length;
             const tTotal = getMultiOptionArray('tarrif').length;
 
             const isAllC = filterState.cycles.length === 0 || (cTotal > 0 && filterState.cycles.length === cTotal);
-            const isAllL = filterState.loads.length === 0 || (lTotal > 0 && filterState.loads.length === lTotal);
             const isAllT = filterState.tarrifs.length === 0 || (tTotal > 0 && filterState.tarrifs.length === tTotal);
 
             if (cLabel) {
@@ -981,13 +1290,6 @@
                     : filterState.cycles.length <= 3
                         ? `CYCLE: ${filterState.cycles.join(', ')}`
                         : `CYCLE: ${filterState.cycles.length} selected`;
-            }
-            if (lLabel) {
-                lLabel.textContent = isAllL
-                    ? 'CONTRACT_LOAD: ALL'
-                    : filterState.loads.length <= 3
-                        ? `CONTRACT_LOAD: ${filterState.loads.join(', ')}`
-                        : `CONTRACT_LOAD: ${filterState.loads.length} selected`;
             }
             if (tLabel) {
                 tLabel.textContent = isAllT
@@ -998,21 +1300,116 @@
             }
 
             document.getElementById('sidebar-scope-cycle').textContent = `CYCLE: ${isAllC ? 'ALL' : filterState.cycles.join(', ')}`;
-            document.getElementById('sidebar-scope-load').textContent = `CONTRACT_LOAD: ${isAllL ? 'ALL' : filterState.loads.join(', ')}`;
             document.getElementById('sidebar-scope-tarrif').textContent = `TARRIF: ${isAllT ? 'ALL' : filterState.tarrifs.join(', ')}`;
+            updateLoadSliderVisuals();
         }
 
-        // --- CASCADING JURISDICTION & CHART CROSS-FILTERS ---
+        // --- TALL CUSTOM DROPDOWNS FOR CIRCLE, DIVISION, SUBDIVISION ---
+        function renderJurisdictionMenuOptions(level) {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const availDivs = filterState.circle === 'ALL'
+                ? rd.divisions
+                : rd.divisions.filter(d => d.circle === filterState.circle);
+
+            if (level === 'circle') {
+                const container = document.getElementById('circle-filter-options');
+                if (!container) return;
+                container.innerHTML = '';
+                const totalFaulty = rd.kpis.faultyMeters || 0;
+                const items = [{ value: 'ALL', label: 'ALL Circles', count: totalFaulty }]
+                    .concat(rd.circles.map(c => ({ value: c.circle, label: c.circle, count: c.faulty })));
+
+                items.forEach(item => {
+                    const isSelected = filterState.circle === item.value;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = isSelected
+                        ? 'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#162b46] text-white text-xs font-bold transition'
+                        : 'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition';
+                    btn.innerHTML = `<span class="truncate">${item.label}</span><span class="text-[10px] font-mono opacity-80 shrink-0">${item.count.toLocaleString()}</span>`;
+                    btn.addEventListener('click', () => {
+                        closeAllFilterDropdowns();
+                        onCircleFilterChange(item.value);
+                    });
+                    container.appendChild(btn);
+                });
+            } else if (level === 'division') {
+                const container = document.getElementById('division-filter-options');
+                if (!container) return;
+                const q = (document.getElementById('division-filter-search')?.value || '').toLowerCase().trim();
+                container.innerHTML = '';
+                const divSum = availDivs.reduce((s, d) => s + d.count, 0);
+                let items = [{ value: 'ALL', label: `ALL Divisions (${availDivs.length})`, count: divSum }]
+                    .concat(availDivs.map(d => ({ value: d.division, label: d.division, count: d.count })));
+
+                if (q) {
+                    items = items.filter(it => it.label.toLowerCase().includes(q));
+                }
+                items.forEach(item => {
+                    const isSelected = filterState.division === item.value;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = isSelected
+                        ? 'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#162b46] text-white text-xs font-bold transition'
+                        : 'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition';
+                    btn.innerHTML = `<span class="truncate">${item.label}</span><span class="text-[10px] font-mono opacity-80 shrink-0">${item.count.toLocaleString()}</span>`;
+                    btn.addEventListener('click', () => {
+                        closeAllFilterDropdowns();
+                        onDivisionFilterChange(item.value);
+                    });
+                    container.appendChild(btn);
+                });
+            } else if (level === 'subdiv') {
+                const container = document.getElementById('subdiv-filter-options');
+                if (!container) return;
+                const q = (document.getElementById('subdiv-filter-search')?.value || '').toLowerCase().trim();
+                container.innerHTML = '';
+
+                const subdivEntries = [];
+                availDivs.forEach(d => {
+                    if (filterState.division !== 'ALL' && d.division !== filterState.division) return;
+                    if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
+                        d.subdivDetails.forEach(sd => {
+                            subdivEntries.push({ value: sd.subdiv, label: sd.subdiv, count: sd.count });
+                        });
+                    } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
+                        const perSubdiv = Math.max(1, Math.round(d.count / d.subdivs.length));
+                        d.subdivs.forEach(sdName => {
+                            subdivEntries.push({ value: sdName, label: sdName, count: perSubdiv });
+                        });
+                    }
+                });
+
+                const totalSubdivCount = (filterState.circle === 'ALL' && filterState.division === 'ALL')
+                    ? rd.kpis.subdivisionsAffected
+                    : subdivEntries.length;
+                const totalSubdivSum = subdivEntries.reduce((s, x) => s + x.count, 0);
+
+                let items = [{ value: 'ALL', label: `ALL Subdivisions (${totalSubdivCount})`, count: totalSubdivSum }]
+                    .concat(subdivEntries);
+
+                if (q) {
+                    items = items.filter(it => it.label.toLowerCase().includes(q));
+                }
+                items.forEach(item => {
+                    const isSelected = filterState.subdiv === item.value;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = isSelected
+                        ? 'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#162b46] text-white text-xs font-bold transition'
+                        : 'w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition';
+                    btn.innerHTML = `<span class="truncate">${item.label}</span><span class="text-[10px] font-mono opacity-80 shrink-0">${item.count.toLocaleString()}</span>`;
+                    btn.addEventListener('click', () => {
+                        closeAllFilterDropdowns();
+                        onSubdivFilterChange(item.value);
+                    });
+                    container.appendChild(btn);
+                });
+            }
+        }
+
         function populateAllFilterControls() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
-            const circleSel = document.getElementById('filter-circle-select');
-            const divSel = document.getElementById('filter-division-select');
-            const subdivSel = document.getElementById('filter-subdiv-select');
-
-            const totalFaulty = rd.kpis.faultyMeters || 0;
-            circleSel.innerHTML = `<option value="ALL">All Circles (${totalFaulty.toLocaleString()})</option>` +
-                rd.circles.map(c => `<option value="${c.circle}">${c.circle} (${c.faulty.toLocaleString()})</option>`).join('');
-            circleSel.value = filterState.circle;
 
             const availDivs = filterState.circle === 'ALL'
                 ? rd.divisions
@@ -1023,39 +1420,42 @@
                 filterState.subdiv = 'ALL';
             }
 
-            divSel.innerHTML = `<option value="ALL">All Divisions (${availDivs.length})</option>` +
-                availDivs.map(d => `<option value="${d.division}">${d.division} (${d.count.toLocaleString()})</option>`).join('');
-            divSel.value = filterState.division;
-
-            const subdivEntries = [];
+            const subdivNames = [];
             availDivs.forEach(d => {
                 if (filterState.division !== 'ALL' && d.division !== filterState.division) return;
                 if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
-                    d.subdivDetails.forEach(sd => {
-                        subdivEntries.push({ name: sd.subdiv, division: d.division, circle: d.circle, count: sd.count });
-                    });
-                } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
-                    const perSubdiv = Math.max(1, Math.round(d.count / d.subdivs.length));
-                    d.subdivs.forEach(sdName => {
-                        subdivEntries.push({ name: sdName, division: d.division, circle: d.circle, count: perSubdiv });
-                    });
+                    d.subdivDetails.forEach(sd => subdivNames.push(sd.subdiv));
+                } else if (Array.isArray(d.subdivs)) {
+                    d.subdivs.forEach(sdName => subdivNames.push(sdName));
                 }
             });
 
-            if (filterState.subdiv !== 'ALL' && !subdivEntries.some(s => s.name === filterState.subdiv)) {
+            if (filterState.subdiv !== 'ALL' && !subdivNames.includes(filterState.subdiv)) {
                 filterState.subdiv = 'ALL';
             }
 
+            const totalFaulty = rd.kpis.faultyMeters || 0;
             const totalSubdivCount = (filterState.circle === 'ALL' && filterState.division === 'ALL')
                 ? rd.kpis.subdivisionsAffected
-                : subdivEntries.length;
+                : subdivNames.length;
 
-            subdivSel.innerHTML = `<option value="ALL">All Subdivisions (${totalSubdivCount})</option>` +
-                subdivEntries.map(s => `<option value="${s.name}">${s.name} (${s.count.toLocaleString()})</option>`).join('');
-            subdivSel.value = filterState.subdiv;
+            document.getElementById('filter-circle-label').textContent = filterState.circle === 'ALL'
+                ? `All Circles (${totalFaulty.toLocaleString()})`
+                : filterState.circle;
+
+            document.getElementById('filter-division-label').textContent = filterState.division === 'ALL'
+                ? `All Divisions (${availDivs.length})`
+                : filterState.division;
+
+            document.getElementById('filter-subdiv-label').textContent = filterState.subdiv === 'ALL'
+                ? `All Subdivisions (${totalSubdivCount})`
+                : filterState.subdiv;
+
+            renderJurisdictionMenuOptions('circle');
+            renderJurisdictionMenuOptions('division');
+            renderJurisdictionMenuOptions('subdiv');
 
             renderMultiCheckboxList('cycle', document.getElementById('cycle-multi-search')?.value || '');
-            renderMultiCheckboxList('load', document.getElementById('load-multi-search')?.value || '');
             renderMultiCheckboxList('tarrif', document.getElementById('tarrif-multi-search')?.value || '');
             updateMultiDropdownLabels();
 
@@ -1078,7 +1478,9 @@
             if (filterState.division !== 'ALL') chips.push({ key: 'division', label: `Division: ${filterState.division}` });
             if (filterState.subdiv !== 'ALL') chips.push({ key: 'subdiv', label: `Subdivision: ${filterState.subdiv}` });
             filterState.cycles.forEach(v => chips.push({ key: 'cycle_val', val: v, label: `Cycle: ${v}` }));
-            filterState.loads.forEach(v => chips.push({ key: 'load_val', val: v, label: `Load: ${v}` }));
+            if (isLoadRangeActive()) {
+                chips.push({ key: 'load_range', label: `Contract Load: ${filterState.loadMin} – ${filterState.loadMax}` });
+            }
             filterState.tarrifs.forEach(v => chips.push({ key: 'tarrif_val', val: v, label: `Tarrif: ${v}` }));
             if (filterState.month !== 'ALL') chips.push({ key: 'month', label: `Fault Began: ${filterState.month}` });
             if (filterState.streak !== 'ALL') chips.push({ key: 'streak', label: `Streak: ${filterState.streak}` });
@@ -1113,9 +1515,8 @@
                         toggleMultiOptionValue('cycle', ch.val);
                         renderMultiCheckboxList('cycle', document.getElementById('cycle-multi-search')?.value || '');
                         return;
-                    } else if (ch.key === 'load_val') {
-                        toggleMultiOptionValue('load', ch.val);
-                        renderMultiCheckboxList('load', document.getElementById('load-multi-search')?.value || '');
+                    } else if (ch.key === 'load_range') {
+                        resetContractLoadRange();
                         return;
                     } else if (ch.key === 'tarrif_val') {
                         toggleMultiOptionValue('tarrif', ch.val);
@@ -1168,7 +1569,6 @@
                     filterState.division = foundDiv.division;
                     filterState.circle = foundDiv.circle;
                 }
-                // Automatically drill down to consumer-wise records at Subdivision level!
                 tableDrillMode = 'consumer';
             } else {
                 tableDrillMode = 'summary';
@@ -1212,10 +1612,20 @@
         }
 
         function resetAllFilters() {
-            filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', cycles: [], loads: [], tarrifs: [], month: 'ALL', streak: 'ALL' };
+            filterState.circle = 'ALL';
+            filterState.division = 'ALL';
+            filterState.subdiv = 'ALL';
+            filterState.cycles = [];
+            filterState.loadMin = filterState.loadBoundMin;
+            filterState.loadMax = filterState.loadBoundMax;
+            filterState.tarrifs = [];
+            filterState.month = 'ALL';
+            filterState.streak = 'ALL';
+
             tableDrillMode = 'summary';
             updateModeToggleButtons();
-            ['load-multi-search', 'tarrif-multi-search', 'summary-table-search'].forEach(id => {
+            setupLoadRangeUI();
+            ['division-filter-search', 'subdiv-filter-search', 'tarrif-multi-search', 'summary-table-search'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.value = '';
             });
@@ -1417,11 +1827,8 @@
 
                     document.getElementById('sidebar-file-name').textContent = file.name;
                     document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Click Step 2 & Step 3 to save`;
-                    filterState = { circle: 'ALL', division: 'ALL', subdiv: 'ALL', cycles: [], loads: [], tarrifs: [], month: 'ALL', streak: 'ALL' };
-                    tableDrillMode = 'summary';
-                    updateModeToggleButtons();
-                    populateAllFilterControls();
-                    renderDashboard();
+                    syncLoadBoundsFromReport();
+                    resetAllFilters();
                     showToast(`Updated all charts & filters from ${file.name}!`);
                 } catch (err) {
                     console.error(err);
@@ -1450,9 +1857,12 @@
                 const cSum = cOpts.filter(o => filterState.cycles.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
                 factor *= Math.min(1, cSum / totalBase);
             }
-            if (filterState.loads.length > 0) {
+            if (isLoadRangeActive()) {
                 const lOpts = rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
-                const lSum = lOpts.filter(o => filterState.loads.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                const lSum = lOpts.filter(o => {
+                    const v = parseFloat(o.value);
+                    return !isNaN(v) && v >= filterState.loadMin && v <= filterState.loadMax;
+                }).reduce((s, o) => s + o.count, 0);
                 factor *= Math.min(1, lSum / totalBase);
             }
             if (filterState.tarrifs.length > 0) {
@@ -1463,6 +1873,13 @@
             return factor;
         }
 
+        function matchesLoadRange(valRaw) {
+            if (!isLoadRangeActive()) return true;
+            const num = parseFloat(String(valRaw ?? '').replace(/,/g, ''));
+            if (isNaN(num)) return false;
+            return num >= filterState.loadMin && num <= filterState.loadMax;
+        }
+
         function getSlicedReportData() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
             const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
@@ -1470,7 +1887,7 @@
             if (sheetRows.length > 0) {
                 const hasAnyFilter = filterState.circle !== 'ALL' || filterState.division !== 'ALL' ||
                     filterState.subdiv !== 'ALL' || filterState.cycles.length > 0 ||
-                    filterState.loads.length > 0 || filterState.tarrifs.length > 0 ||
+                    isLoadRangeActive() || filterState.tarrifs.length > 0 ||
                     filterState.month !== 'ALL' || filterState.streak !== 'ALL';
 
                 if (hasAnyFilter) {
@@ -1484,7 +1901,7 @@
                         if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
                         if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
                         if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
-                        if (filterState.loads.length > 0 && !filterState.loads.includes(String(r['CONTRACT_LOAD'] ?? '').trim())) return false;
+                        if (!matchesLoadRange(r['CONTRACT_LOAD'])) return false;
                         if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
                         const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
                         if (monthObj && sm !== monthObj.sinceMonths) return false;
@@ -1684,7 +2101,7 @@
             if (filterState.division !== 'ALL') parts.push(filterState.division);
             if (filterState.subdiv !== 'ALL') parts.push(filterState.subdiv);
             if (filterState.cycles.length > 0) parts.push(`Cycle(${filterState.cycles.join(',')})`);
-            if (filterState.loads.length > 0) parts.push(`Load(${filterState.loads.join(',')})`);
+            if (isLoadRangeActive()) parts.push(`Load(${filterState.loadMin}-${filterState.loadMax})`);
             if (filterState.tarrifs.length > 0) parts.push(`Tarrif(${filterState.tarrifs.join(',')})`);
             if (filterState.month !== 'ALL') parts.push(`Began: ${filterState.month}`);
             if (filterState.streak !== 'ALL') parts.push(`Streak: ${filterState.streak}`);
@@ -1836,7 +2253,7 @@
                         if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
                         if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
                         if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
-                        if (filterState.loads.length > 0 && !filterState.loads.includes(String(r['CONTRACT_LOAD'] ?? '').trim())) return false;
+                        if (!matchesLoadRange(r['CONTRACT_LOAD'])) return false;
                         if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
                         const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
                         if (monthObj && sm !== monthObj.sinceMonths) return false;
@@ -1861,7 +2278,7 @@
                 if (filterState.division !== 'ALL' && r.DIVISION_NAME !== filterState.division) return false;
                 if (filterState.subdiv !== 'ALL' && r.SUBDIV_NAME !== filterState.subdiv) return false;
                 if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r.CYCLE))) return false;
-                if (filterState.loads.length > 0 && !filterState.loads.includes(String(r.CONTRACT_LOAD))) return false;
+                if (!matchesLoadRange(r.CONTRACT_LOAD)) return false;
                 if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r.TARRIF))) return false;
                 const sm = parseInt(r['Since Month'], 10) || 1;
                 if (monthObj && sm !== monthObj.sinceMonths) return false;
@@ -1893,6 +2310,9 @@
                 });
             });
 
+            const validLoadPool = ['0.5', '1', '2', '3', '5', '7.5', '10', '15'].filter(v => matchesLoadRange(v));
+            const loadCandidates = validLoadPool.length > 0 ? validLoadPool : [String(filterState.loadMin)];
+
             const limitPerSubdiv = filterState.subdiv !== 'ALL' ? 12 : 3;
             subdivPool.slice(0, 20).forEach((loc, lIdx) => {
                 for (let i = 0; i < limitPerSubdiv; i++) {
@@ -1904,9 +2324,7 @@
                     const cycleVal = filterState.cycles.length > 0
                         ? filterState.cycles[i % filterState.cycles.length]
                         : ['1', '3', '5', '8'][(lIdx + i) % 4];
-                    const loadVal = filterState.loads.length > 0
-                        ? filterState.loads[i % filterState.loads.length]
-                        : ['0.5', '1', '2', '3', '5', '7.5'][(lIdx + i * 2) % 6];
+                    const loadVal = loadCandidates[(lIdx + i * 2) % loadCandidates.length];
                     const sinceVal = monthObj
                         ? String(monthObj.sinceMonths)
                         : streakObj
@@ -2125,7 +2543,7 @@
                 'Division': r.division,
                 'Subdivision': r.subdiv,
                 'Filter CYCLE': filterState.cycles.length ? filterState.cycles.join(', ') : 'ALL',
-                'Filter CONTRACT_LOAD': filterState.loads.length ? filterState.loads.join(', ') : 'ALL',
+                'Filter CONTRACT_LOAD': isLoadRangeActive() ? `${filterState.loadMin} - ${filterState.loadMax}` : 'ALL',
                 'Filter TARRIF': filterState.tarrifs.length ? filterState.tarrifs.join(', ') : 'ALL',
                 'Faulty Meters': r.faulty,
                 'New This Month (1 Mo)': r.newMonth,
@@ -2479,7 +2897,7 @@
                 a.download = 'index.html';
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('Downloaded lightweight index.html (~52 KB)! Upload to GitHub.');
+                showToast('Downloaded lightweight index.html (~55 KB)! Upload to GitHub.');
             } catch (err) {
                 console.error(err);
                 showToast('Error saving index.html');
