@@ -244,7 +244,7 @@
             </div>
 
             <!-- Corporate Navy Report Banner + Jurisdiction Filters + 6 KPI Cards -->
-            <header class="relative z-30 rounded-2xl shadow-md mb-5 border border-slate-200 dark:border-slate-800">
+            <header class="relative rounded-2xl shadow-md mb-5 border border-slate-200 dark:border-slate-800" style="z-index: 60;">
                 <div class="rounded-t-2xl bg-[#162b46] text-white px-6 py-5 border-b-4 border-[#d97724] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight" id="header-main-title">Faulty Meter Insights - One-Page Summary</h2>
@@ -275,7 +275,7 @@
                                 <span id="filter-circle-label" class="truncate">Circle: ALL</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             </button>
-                            <div id="circle-filter-menu" class="hidden absolute left-0 mt-1.5 w-full min-w-[270px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-[999] p-3">
+                            <div id="circle-filter-menu" class="hidden absolute left-0 mt-1.5 w-full min-w-[270px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-3" style="z-index: 9999;">
                                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
                                     <span class="text-[11px] font-bold uppercase text-slate-400">Select Circle(s)</span>
                                     <div class="flex items-center gap-2">
@@ -296,7 +296,7 @@
                                 <span id="filter-division-label" class="truncate">Division: ALL</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             </button>
-                            <div id="division-filter-menu" class="hidden absolute left-0 mt-1.5 w-full min-w-[290px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-[999] p-3">
+                            <div id="division-filter-menu" class="hidden absolute left-0 mt-1.5 w-full min-w-[290px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-3" style="z-index: 9999;">
                                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
                                     <span class="text-[11px] font-bold uppercase text-slate-400">Select Division(s)</span>
                                     <div class="flex items-center gap-2">
@@ -318,7 +318,7 @@
                                 <span id="filter-subdiv-label" class="truncate">Subdivision: ALL</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             </button>
-                            <div id="subdiv-filter-menu" class="hidden absolute right-0 sm:left-0 mt-1.5 w-full min-w-[300px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-[999] p-3">
+                            <div id="subdiv-filter-menu" class="hidden absolute right-0 sm:left-0 mt-1.5 w-full min-w-[300px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-3" style="z-index: 9999;">
                                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
                                     <span class="text-[11px] font-bold uppercase text-slate-400">Select Subdivision(s)</span>
                                     <div class="flex items-center gap-2">
@@ -343,7 +343,7 @@
                                 <span id="cycle-multi-label" class="truncate">CYCLE: ALL</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             </button>
-                            <div id="cycle-multi-menu" class="hidden absolute left-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-[999] p-3">
+                            <div id="cycle-multi-menu" class="hidden absolute left-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-3" style="z-index: 9999;">
                                 <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
                                     <span class="text-[11px] font-bold uppercase text-slate-400">Select Cycle(s)</span>
                                     <div class="flex items-center gap-2">
@@ -364,7 +364,7 @@
                                 <span id="load-range-label" class="truncate">CONTRACT_LOAD: ALL</span>
                                 <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
                             </button>
-                            <div id="load-range-menu" class="hidden absolute left-0 mt-1.5 w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-[999] p-4 space-y-4">
+                            <div id="load-range-menu" class="hidden absolute left-0 mt-1.5 w-80 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-4 space-y-4" style="z-index: 9999;">
                                 <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
                                     <span class="text-[11px] font-bold uppercase text-slate-400">Contracted Load Range (kW/HP)</span>
                                     <button type="button" onclick="resetContractLoadRange()" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Reset ALL</button>
@@ -416,16 +416,16 @@
                                 <span id="tarrif-multi-label" class="truncate">TARRIF: ALL</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
                             </button>
-                            <div id="tarrif-multi-menu" class="hidden absolute right-0 sm:left-0 lg:left-auto lg:right-0 mt-1.5 w-80 sm:w-[440px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-[999] p-3.5">
-                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
-                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Tarrif(s) — Full List</span>
-                                    <div class="flex items-center gap-2.5">
-                                        <button type="button" onclick="selectAllMultiField('tarrif')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">All</button>
-                                        <button type="button" onclick="clearMultiField('tarrif')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
+                            <div id="tarrif-multi-menu" class="hidden absolute right-0 lg:-right-56 mt-1.5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-[#162b46]/25 dark:border-indigo-500/40 shadow-2xl p-4" style="width: min(800px, calc(100vw - 2rem)); z-index: 9999;">
+                                <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Select Tarrif(s) — Complete List</span>
+                                    <div class="flex items-center gap-3">
+                                        <button type="button" onclick="selectAllMultiField('tarrif')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">All</button>
+                                        <button type="button" onclick="clearMultiField('tarrif')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
                                     </div>
                                 </div>
-                                <input type="text" id="tarrif-multi-search" oninput="filterMultiOptionSearch('tarrif')" placeholder="Search tarrif code..." class="w-full px-2.5 py-1.5 mb-2.5 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
-                                <div id="tarrif-multi-options" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 overflow-y-auto pr-1 tall-filter-list"></div>
+                                <input type="text" id="tarrif-multi-search" oninput="filterMultiOptionSearch('tarrif')" placeholder="Search tarrif code..." class="w-full px-3 py-1.5 mb-3 rounded-lg bg-slate-100 dark:bg-slate-850 text-xs outline-none border border-transparent focus:border-indigo-500">
+                                <div id="tarrif-multi-options" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 overflow-y-auto pr-1 tall-filter-list"></div>
                             </div>
                         </div>
 
@@ -491,7 +491,7 @@
             </header>
 
             <!-- CHART 1: Full-Width Bar Chart — Faulty meters by month the current fault began -->
-            <section id="trends-section" class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 mb-6">
+            <section id="trends-section" class="relative bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 mb-6" style="z-index: 1;">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" id="chart-1-title">Faulty meters by month the current fault began</h3>
@@ -1162,7 +1162,7 @@
 
             if (!q || 'all'.includes(q)) {
                 const allLabel = document.createElement('label');
-                allLabel.className = 'sm:col-span-2 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 mb-1 cursor-pointer text-xs font-bold text-[#162b46] dark:text-indigo-400';
+                allLabel.className = 'col-span-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-850 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 mb-1 cursor-pointer text-xs font-bold text-[#162b46] dark:text-indigo-400';
 
                 const allLeft = document.createElement('div');
                 allLeft.className = 'flex items-center gap-2 truncate';
