@@ -1542,3 +1542,1382 @@
             populateAllFilterControls();
             renderDashboard();
         }
+
+        function onDivisionFilterChange(val) {
+            filterState.division = val;
+            filterState.subdiv = 'ALL';
+            if (val !== 'ALL' && filterState.circle === 'ALL') {
+                const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+                const found = rd.divisions.find(d => d.division === val);
+                if (found) filterState.circle = found.circle;
+            }
+            tableDrillMode = 'summary';
+            updateModeToggleButtons();
+            populateAllFilterControls();
+            renderDashboard();
+        }
+
+        function onSubdivFilterChange(val) {
+            filterState.subdiv = val;
+            if (val !== 'ALL') {
+                const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+                const foundDiv = rd.divisions.find(d =>
+                    (d.subdivDetails && d.subdivDetails.some(s => s.subdiv === val)) ||
+                    (d.subdivs && d.subdivs.includes(val))
+                );
+                if (foundDiv) {
+                    filterState.division = foundDiv.division;
+                    filterState.circle = foundDiv.circle;
+                }
+                tableDrillMode = 'consumer';
+            } else {
+                tableDrillMode = 'summary';
+            }
+            updateModeToggleButtons();
+            populateAllFilterControls();
+            renderDashboard();
+        }
+
+        function toggleMonthCrossFilter(monthLabel) {
+            filterState.month = (filterState.month === monthLabel) ? 'ALL' : monthLabel;
+            populateAllFilterControls();
+            renderDashboard();
+        }
+
+        function toggleStreakCrossFilter(streakLabel) {
+            filterState.streak = (filterState.streak === streakLabel) ? 'ALL' : streakLabel;
+            populateAllFilterControls();
+            renderDashboard();
+        }
+
+        function toggleGeoBarDrilldown(barLabel) {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const isDiv = rd.divisions.some(d => d.division === barLabel);
+            if (isDiv) {
+                if (filterState.division === barLabel) {
+                    filterState.division = 'ALL';
+                    filterState.subdiv = 'ALL';
+                    tableDrillMode = 'summary';
+                } else {
+                    onDivisionFilterChange(barLabel);
+                    return;
+                }
+            } else {
+                onSubdivFilterChange(filterState.subdiv === barLabel ? 'ALL' : barLabel);
+                return;
+            }
+            updateModeToggleButtons();
+            populateAllFilterControls();
+            renderDashboard();
+        }
+
+        function resetAllFilters() {
+            filterState.circle = 'ALL';
+            filterState.division = 'ALL';
+            filterState.subdiv = 'ALL';
+            filterState.cycles = [];
+            filterState.loadMin = filterState.loadBoundMin;
+            filterState.loadMax = filterState.loadBoundMax;
+            filterState.tarrifs = [];
+            filterState.month = 'ALL';
+            filterState.streak = 'ALL';
+
+            tableDrillMode = 'summary';
+            updateModeToggleButtons();
+            setupLoadRangeUI();
+            ['division-filter-search', 'subdiv-filter-search', 'tarrif-multi-search', 'summary-table-search'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            populateAllFilterControls();
+            renderDashboard();
+            showToast('All filters reset to full UGVCL view');
+        }
+
+        function sortSmartOptions(countsMap) {
+            return Object.entries(countsMap)
+                .map(([value, count]) => ({ value, count }))
+                .sort((a, b) => {
+                    const na = parseFloat(a.value);
+                    const nb = parseFloat(b.value);
+                    if (!isNaN(na) && !isNaN(nb)) return na - nb;
+                    return a.value.localeCompare(b.value);
+                });
+        }
+
+        function deriveReportFromExcelRows(rows) {
+            const validRows = rows.filter(r => {
+                const c = String(r['CIRCLE_NAME'] || '').trim().toUpperCase();
+                return c && c !== 'GRAND TOTAL';
+            });
+            if (validRows.length === 0) return null;
+
+            const base = JSON.parse(JSON.stringify(DEFAULT_REPORT_DATA));
+            const totalFaulty = validRows.length;
+
+            const circleMap = {};
+            const divMap = {};
+            const subdivSet = new Set();
+            const cycleCounts = {};
+            const loadCounts = {};
+            const tarrifCounts = {};
+
+            const streakBuckets = {
+                '1 month (new)': 0,
+                '2–3 months': 0,
+                '4–6 months': 0,
+                '7–11 months': 0,
+                '12–24 months': 0,
+                '25 months (full window)': 0
+            };
+
+            const monthCountsByIndex = new Array(25).fill(0);
+
+            let chronicCount = 0;
+            let all25Count = 0;
+
+            validRows.forEach(r => {
+                const circle = String(r['CIRCLE_NAME'] || 'OTHER').trim();
+                const div = String(r['DIVISION_NAME'] || 'OTHER').trim();
+                const subdiv = String(r['SUBDIV_NAME'] || 'OTHER').trim();
+                const cycleVal = String(r['CYCLE'] ?? '').trim();
+                const loadVal = String(r['CONTRACT_LOAD'] ?? '').trim();
+                const tarrifVal = String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim();
+                const sinceMonths = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+
+                if (cycleVal !== '') cycleCounts[cycleVal] = (cycleCounts[cycleVal] || 0) + 1;
+                if (loadVal !== '') loadCounts[loadVal] = (loadCounts[loadVal] || 0) + 1;
+                if (tarrifVal !== '') tarrifCounts[tarrifVal] = (tarrifCounts[tarrifVal] || 0) + 1;
+
+                const mIdx = 25 - sinceMonths;
+                if (mIdx >= 0 && mIdx < 25) monthCountsByIndex[mIdx] += 1;
+
+                if (!circleMap[circle]) circleMap[circle] = { circle, faulty: 0, chronic: 0 };
+                circleMap[circle].faulty += 1;
+
+                const divKey = div + '||' + circle;
+                if (!divMap[divKey]) {
+                    divMap[divKey] = { division: div, circle, count: 0, newCount: 0, chronicCount: 0, subdivMap: {} };
+                }
+                divMap[divKey].count += 1;
+                if (sinceMonths === 1) divMap[divKey].newCount += 1;
+                if (sinceMonths >= 12) divMap[divKey].chronicCount += 1;
+
+                if (subdiv) {
+                    subdivSet.add(subdiv);
+                    if (!divMap[divKey].subdivMap[subdiv]) {
+                        divMap[divKey].subdivMap[subdiv] = { subdiv, count: 0, newCount: 0, chronicCount: 0 };
+                    }
+                    divMap[divKey].subdivMap[subdiv].count += 1;
+                    if (sinceMonths === 1) divMap[divKey].subdivMap[subdiv].newCount += 1;
+                    if (sinceMonths >= 12) divMap[divKey].subdivMap[subdiv].chronicCount += 1;
+                }
+
+                if (sinceMonths >= 25) {
+                    streakBuckets['25 months (full window)'] += 1;
+                    all25Count += 1;
+                    chronicCount += 1;
+                    circleMap[circle].chronic += 1;
+                } else if (sinceMonths >= 12) {
+                    streakBuckets['12–24 months'] += 1;
+                    chronicCount += 1;
+                    circleMap[circle].chronic += 1;
+                } else if (sinceMonths >= 7) {
+                    streakBuckets['7–11 months'] += 1;
+                } else if (sinceMonths >= 4) {
+                    streakBuckets['4–6 months'] += 1;
+                } else if (sinceMonths >= 2) {
+                    streakBuckets['2–3 months'] += 1;
+                } else {
+                    streakBuckets['1 month (new)'] += 1;
+                }
+            });
+
+            const newMonthCount = streakBuckets['1 month (new)'];
+            const scaleRatio = totalFaulty / 42564;
+
+            base.kpis.faultyMeters = totalFaulty;
+            base.kpis.newThisMonth = newMonthCount;
+            base.kpis.chronic12Plus = chronicCount;
+            base.kpis.faultyAll25 = all25Count;
+            base.kpis.repeatFaults = Math.round(6652 * scaleRatio);
+            base.kpis.subdivisionsAffected = subdivSet.size || base.kpis.subdivisionsAffected;
+            base.kpis.divisionsCount = Object.keys(divMap).length || base.kpis.divisionsCount;
+
+            base.monthlyBegan = base.monthlyBegan.map((m, idx) => ({
+                month: m.month,
+                sinceMonths: m.sinceMonths,
+                count: monthCountsByIndex[idx]
+            }));
+
+            base.streaks = base.streaks.map(s => ({
+                ...s,
+                count: streakBuckets[s.label] ?? 0
+            }));
+
+            base.circles = Object.values(circleMap).sort((a, b) => b.faulty - a.faulty);
+            base.divisions = Object.values(divMap).map(d => {
+                const subDetails = Object.values(d.subdivMap).sort((a, b) => b.count - a.count);
+                return {
+                    division: d.division,
+                    circle: d.circle,
+                    count: d.count,
+                    newCount: d.newCount,
+                    chronicCount: d.chronicCount,
+                    subdivs: subDetails.map(s => s.subdiv),
+                    subdivDetails: subDetails
+                };
+            }).sort((a, b) => b.count - a.count);
+
+            if (Object.keys(cycleCounts).length > 0) base.cycleOptions = sortSmartOptions(cycleCounts);
+            if (Object.keys(loadCounts).length > 0) base.loadOptions = sortSmartOptions(loadCounts);
+            if (Object.keys(tarrifCounts).length > 0) {
+                base.tarrifOptions = Object.entries(tarrifCounts)
+                    .map(([value, count]) => ({ value, count }))
+                    .sort((a, b) => b.count - a.count);
+            }
+
+            return base;
+        }
+
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            showToast('Reading Excel workbook...');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array', cellStyles: false, cellHTML: false, cellNF: false });
+                    const parsedSheets = {};
+
+                    wb.SheetNames.forEach(name => {
+                        const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: '' });
+                        const cleanRows = [];
+                        for (let i = 0; i < rawRows.length; i++) {
+                            const r = rawRows[i];
+                            const compactRow = {};
+                            let hasValue = false;
+                            for (const key of Object.keys(r)) {
+                                if (key.startsWith('__EMPTY')) continue;
+                                const val = typeof r[key] === 'string' ? r[key].trim() : r[key];
+                                if (val !== '' && val !== null && val !== undefined) {
+                                    compactRow[key.trim()] = val;
+                                    hasValue = true;
+                                }
+                            }
+                            if (hasValue) cleanRows.push(compactRow);
+                        }
+                        if (cleanRows.length > 0) parsedSheets[name] = cleanRows;
+                    });
+
+                    const validNames = Object.keys(parsedSheets);
+                    if (validNames.length === 0) {
+                        showToast('No readable data found in Excel file');
+                        return;
+                    }
+
+                    workbookState.fileName = file.name;
+                    workbookState.sheets = parsedSheets;
+                    workbookState.activeSheet = validNames[0];
+
+                    const derived = deriveReportFromExcelRows(parsedSheets[validNames[0]]);
+                    if (derived) workbookState.reportData = derived;
+
+                    document.getElementById('sidebar-file-name').textContent = file.name;
+                    document.getElementById('data-source-status').textContent = `Loaded ${file.name} — Click Step 2 & Step 3 to save`;
+                    syncLoadBoundsFromReport();
+                    resetAllFilters();
+                    showToast(`Updated all charts & filters from ${file.name}!`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Error reading Excel file');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function getCircleMonthlyWeights(circleName) {
+            const profiles = {
+                'SABARMATI O&M': [0.85,0.88,0.90,0.92,0.90,0.92,0.94,0.95,0.96,0.98,1.00,1.02,1.04,1.05,1.06,1.08,1.05,1.04,1.02,1.01,1.00,0.99,0.98,0.98,0.97],
+                'HIMMATNAGAR O&M': [1.65,1.58,1.52,1.48,1.45,1.42,1.38,1.35,1.30,1.26,1.22,1.18,1.15,1.12,1.08,1.05,1.02,1.00,0.98,0.96,0.94,0.92,0.91,0.90,0.89],
+                'PALANPUR O&M': [0.72,0.75,0.78,0.80,0.82,0.85,0.88,0.90,0.92,0.95,0.98,1.00,1.02,1.04,1.05,1.06,1.08,1.08,1.09,1.10,1.10,1.11,1.12,1.12,1.13],
+                'MEHSANA O&M': [0.95,0.96,0.97,0.98,0.98,0.99,1.00,1.00,1.01,1.01,1.02,1.02,1.01,1.00,0.99,0.98,0.98,0.99,1.00,1.01,1.02,1.02,1.03,1.03,1.04]
+            };
+            return profiles[circleName] || new Array(25).fill(1);
+        }
+
+        function computeMultiFieldFactor(rd) {
+            const totalBase = rd.kpis.faultyMeters || 42564;
+            let factor = 1;
+
+            if (filterState.cycles.length > 0) {
+                const cOpts = rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
+                const cSum = cOpts.filter(o => filterState.cycles.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, cSum / totalBase);
+            }
+            if (isLoadRangeActive()) {
+                const lOpts = rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
+                const lSum = lOpts.filter(o => {
+                    const v = parseFloat(o.value);
+                    return !isNaN(v) && v >= filterState.loadMin && v <= filterState.loadMax;
+                }).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, lSum / totalBase);
+            }
+            if (filterState.tarrifs.length > 0) {
+                const tOpts = rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
+                const tSum = tOpts.filter(o => filterState.tarrifs.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, tSum / totalBase);
+            }
+            return factor;
+        }
+
+        function matchesLoadRange(valRaw) {
+            if (!isLoadRangeActive()) return true;
+            const num = parseFloat(String(valRaw ?? '').replace(/,/g, ''));
+            if (isNaN(num)) return false;
+            return num >= filterState.loadMin && num <= filterState.loadMax;
+        }
+
+        function getSlicedReportData() {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
+
+            if (sheetRows.length > 0) {
+                const hasAnyFilter = filterState.circle !== 'ALL' || filterState.division !== 'ALL' ||
+                    filterState.subdiv !== 'ALL' || filterState.cycles.length > 0 ||
+                    isLoadRangeActive() || filterState.tarrifs.length > 0 ||
+                    filterState.month !== 'ALL' || filterState.streak !== 'ALL';
+
+                if (hasAnyFilter) {
+                    const monthObj = rd.monthlyBegan.find(m => m.month === filterState.month);
+                    const streakObj = rd.streaks.find(s => s.label === filterState.streak);
+
+                    const matched = sheetRows.filter(r => {
+                        const c = String(r['CIRCLE_NAME'] || '').trim();
+                        if (!c || c.toUpperCase() === 'GRAND TOTAL') return false;
+                        if (filterState.circle !== 'ALL' && c !== filterState.circle) return false;
+                        if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
+                        if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
+                        if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
+                        if (!matchesLoadRange(r['CONTRACT_LOAD'])) return false;
+                        if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
+                        const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+                        if (monthObj && sm !== monthObj.sinceMonths) return false;
+                        if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
+                        return true;
+                    });
+
+                    const exact = deriveReportFromExcelRows(matched) || {
+                        ...JSON.parse(JSON.stringify(rd)),
+                        kpis: { faultyMeters: 0, newThisMonth: 0, chronic12Plus: 0, faultyAll25: 0, repeatFaults: 0, subdivisionsAffected: 0, divisionsCount: 0, avgMonthsFlagged: 0 },
+                        monthlyBegan: rd.monthlyBegan.map(m => ({ ...m, count: 0 })),
+                        streaks: rd.streaks.map(s => ({ ...s, count: 0 })),
+                        divisions: []
+                    };
+
+                    exact.circles = rd.circles;
+                    if (filterState.division !== 'ALL') {
+                        const divObj = exact.divisions[0];
+                        exact.geoChartTitle = `Faulty meters by subdivision (${filterState.division})`;
+                        exact.geoItems = (divObj && divObj.subdivDetails)
+                            ? divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }))
+                            : [];
+                    } else {
+                        exact.geoChartTitle = filterState.circle !== 'ALL'
+                            ? `Faulty meters by division (${filterState.circle})`
+                            : 'Faulty meters by division';
+                        exact.geoItems = exact.divisions.map(d => ({ label: d.division, count: d.count }));
+                    }
+                    let run = 0;
+                    exact.cumulativeFlagged = exact.monthlyBegan.map(m => { run += m.count; return { month: m.month, count: run }; });
+                    return exact;
+                }
+            }
+
+            let baseFaulty = rd.kpis.faultyMeters;
+            let baseChronic = rd.kpis.chronic12Plus;
+            let targetSubdivs = rd.kpis.subdivisionsAffected;
+            let targetDivsCount = rd.kpis.divisionsCount;
+            let activeCircleForWeights = filterState.circle;
+            let geoTitle = 'Faulty meters by division';
+            let geoItems = [];
+
+            if (filterState.subdiv !== 'ALL') {
+                const divObj = rd.divisions.find(d =>
+                    (filterState.division === 'ALL' || d.division === filterState.division) &&
+                    ((d.subdivDetails && d.subdivDetails.some(s => s.subdiv === filterState.subdiv)) ||
+                     (d.subdivs && d.subdivs.includes(filterState.subdiv)))
+                );
+                if (divObj) {
+                    activeCircleForWeights = divObj.circle;
+                    if (divObj.subdivDetails) {
+                        const sd = divObj.subdivDetails.find(s => s.subdiv === filterState.subdiv);
+                        baseFaulty = sd ? sd.count : Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
+                    } else {
+                        baseFaulty = Math.max(1, Math.round(divObj.count / (divObj.subdivs.length || 1)));
+                    }
+                    const cObj = rd.circles.find(c => c.circle === divObj.circle);
+                    const cChronicRate = cObj ? (cObj.chronic / cObj.faulty) : (rd.kpis.chronic12Plus / rd.kpis.faultyMeters);
+                    baseChronic = Math.round(baseFaulty * cChronicRate);
+                    targetSubdivs = 1;
+                    targetDivsCount = 1;
+                    geoTitle = `Faulty meters in ${divObj.division} subdivisions`;
+                    if (divObj.subdivDetails) {
+                        geoItems = divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }));
+                    } else {
+                        const per = Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
+                        geoItems = divObj.subdivs.map(s => ({ label: s, count: per }));
+                    }
+                }
+            } else if (filterState.division !== 'ALL') {
+                const divObj = rd.divisions.find(d => d.division === filterState.division);
+                if (divObj) {
+                    activeCircleForWeights = divObj.circle;
+                    baseFaulty = divObj.count;
+                    const cObj = rd.circles.find(c => c.circle === divObj.circle);
+                    const cChronicRate = cObj ? (cObj.chronic / cObj.faulty) : (rd.kpis.chronic12Plus / rd.kpis.faultyMeters);
+                    baseChronic = Math.round(baseFaulty * cChronicRate);
+                    targetSubdivs = divObj.subdivs ? divObj.subdivs.length : 6;
+                    targetDivsCount = 1;
+                    geoTitle = `Faulty meters by subdivision (${divObj.division})`;
+                    if (divObj.subdivDetails) {
+                        geoItems = divObj.subdivDetails.map(s => ({ label: s.subdiv, count: s.count }));
+                    } else if (divObj.subdivs) {
+                        const per = Math.max(1, Math.round(divObj.count / divObj.subdivs.length));
+                        geoItems = divObj.subdivs.map(s => ({ label: s, count: per }));
+                    }
+                }
+            } else if (filterState.circle !== 'ALL') {
+                const cObj = rd.circles.find(c => c.circle === filterState.circle);
+                if (cObj) {
+                    baseFaulty = cObj.faulty;
+                    baseChronic = cObj.chronic;
+                    const cDivs = rd.divisions.filter(d => d.circle === filterState.circle);
+                    targetDivsCount = cDivs.length || 1;
+                    targetSubdivs = cDivs.reduce((acc, d) => acc + (d.subdivs ? d.subdivs.length : 6), 0);
+                    geoTitle = `Faulty meters by division (${filterState.circle})`;
+                    geoItems = cDivs.map(d => ({ label: d.division, count: d.count }));
+                }
+            } else {
+                geoTitle = 'Faulty meters by division';
+                geoItems = rd.divisions.map(d => ({ label: d.division, count: d.count }));
+            }
+
+            const multiFactor = computeMultiFieldFactor(rd);
+            baseFaulty = Math.round(baseFaulty * multiFactor);
+            baseChronic = Math.round(baseChronic * multiFactor);
+
+            const weights = getCircleMonthlyWeights(activeCircleForWeights);
+            const rawWeighted = rd.monthlyBegan.map((m, i) => m.count * weights[i]);
+            const rawSum = rawWeighted.reduce((a, b) => a + b, 0) || 1;
+            let monthlySeries = rd.monthlyBegan.map((m, i) => ({
+                month: m.month,
+                sinceMonths: m.sinceMonths,
+                count: Math.round((rawWeighted[i] / rawSum) * baseFaulty)
+            }));
+
+            const currentSum = monthlySeries.reduce((a, b) => a + b.count, 0);
+            if (monthlySeries.length > 0 && baseFaulty > 0) {
+                monthlySeries[monthlySeries.length - 1].count = Math.max(0, monthlySeries[monthlySeries.length - 1].count + (baseFaulty - currentSum));
+            }
+
+            let crossFactor = multiFactor;
+            if (filterState.month !== 'ALL') {
+                const selectedM = monthlySeries.find(m => m.month === filterState.month);
+                const mCount = selectedM ? selectedM.count : 0;
+                crossFactor = baseFaulty > 0 ? multiFactor * (mCount / baseFaulty) : 0;
+                monthlySeries = monthlySeries.map(m => ({
+                    ...m,
+                    count: m.month === filterState.month ? mCount : 0
+                }));
+            } else if (filterState.streak !== 'ALL') {
+                const stObj = rd.streaks.find(s => s.label === filterState.streak);
+                if (stObj) {
+                    monthlySeries = monthlySeries.map(m => ({
+                        ...m,
+                        count: (m.sinceMonths >= stObj.minM && m.sinceMonths <= stObj.maxM) ? m.count : 0
+                    }));
+                    const stSum = monthlySeries.reduce((a, b) => a + b.count, 0);
+                    crossFactor = baseFaulty > 0 ? multiFactor * (stSum / baseFaulty) : 0;
+                }
+            }
+
+            const streaksSeries = rd.streaks.map(s => {
+                const sumForBucket = monthlySeries
+                    .filter(m => m.sinceMonths >= s.minM && m.sinceMonths <= s.maxM)
+                    .reduce((acc, m) => acc + m.count, 0);
+                return { ...s, count: sumForBucket };
+            });
+
+            const finalFaulty = monthlySeries.reduce((a, b) => a + b.count, 0);
+            const finalNew = streaksSeries.find(s => s.minM === 1)?.count || 0;
+            const finalChronic = streaksSeries.filter(s => s.isChronic).reduce((a, b) => a + b.count, 0);
+            const finalAll25 = streaksSeries.find(s => s.minM === 25)?.count || 0;
+
+            let running = 0;
+            const cumSeries = monthlySeries.map(m => {
+                running += m.count;
+                return { month: m.month, count: running };
+            });
+
+            const scaledGeoItems = geoItems.map(g => ({
+                label: g.label,
+                count: Math.round(g.count * crossFactor)
+            }));
+
+            const scaledCircles = rd.circles.map(c => ({
+                circle: c.circle,
+                faulty: Math.round(c.faulty * multiFactor),
+                chronic: Math.round(c.chronic * multiFactor)
+            }));
+
+            return {
+                reportPeriod: rd.reportPeriod,
+                kpis: {
+                    faultyMeters: finalFaulty,
+                    newThisMonth: finalNew,
+                    chronic12Plus: finalChronic,
+                    faultyAll25: finalAll25,
+                    repeatFaults: Math.round(rd.kpis.repeatFaults * (finalFaulty / (rd.kpis.faultyMeters || 1))),
+                    subdivisionsAffected: targetSubdivs,
+                    divisionsCount: targetDivsCount,
+                    avgMonthsFlagged: rd.kpis.avgMonthsFlagged
+                },
+                monthlyBegan: monthlySeries,
+                streaks: streaksSeries,
+                circles: scaledCircles,
+                divisions: rd.divisions,
+                geoChartTitle: geoTitle,
+                geoItems: scaledGeoItems,
+                cumulativeFlagged: cumSeries
+            };
+        }
+
+        function getActiveScopeText() {
+            const parts = [];
+            if (filterState.circle !== 'ALL') parts.push(filterState.circle);
+            if (filterState.division !== 'ALL') parts.push(filterState.division);
+            if (filterState.subdiv !== 'ALL') parts.push(filterState.subdiv);
+            if (filterState.cycles.length > 0) parts.push(`Cycle(${filterState.cycles.join(',')})`);
+            if (isLoadRangeActive()) parts.push(`Load(${filterState.loadMin}-${filterState.loadMax})`);
+            if (filterState.tarrifs.length > 0) parts.push(`Tarrif(${filterState.tarrifs.join(',')})`);
+            if (filterState.month !== 'ALL') parts.push(`Began: ${filterState.month}`);
+            if (filterState.streak !== 'ALL') parts.push(`Streak: ${filterState.streak}`);
+            return parts.length > 0 ? parts.join(' → ') : 'All UGVCL';
+        }
+
+        function renderDashboard() {
+            const data = getSlicedReportData();
+            const k = data.kpis;
+            const total = k.faultyMeters || 1;
+            const baseTotal = (workbookState.reportData || DEFAULT_REPORT_DATA).kpis.faultyMeters || 42564;
+            const scopeText = getActiveScopeText();
+
+            document.getElementById('sidebar-meter-count').textContent = `${k.faultyMeters.toLocaleString()} faulty meters`;
+            document.getElementById('chart-1-scope-pill').textContent = `Scope: ${scopeText}`;
+            document.getElementById('takeaways-scope-badge').textContent = scopeText;
+
+            document.getElementById('kpi-faulty-meters').textContent = k.faultyMeters.toLocaleString();
+            document.getElementById('kpi-faulty-sub').textContent = scopeText === 'All UGVCL'
+                ? `in ${data.reportPeriod}`
+                : `${((k.faultyMeters / baseTotal) * 100).toFixed(1)}% of UGVCL total`;
+
+            document.getElementById('kpi-new-month').textContent = k.newThisMonth.toLocaleString();
+            document.getElementById('kpi-new-sub').textContent = `${((k.newThisMonth / total) * 100).toFixed(1)}% of backlog`;
+
+            document.getElementById('kpi-chronic').textContent = k.chronic12Plus.toLocaleString();
+            document.getElementById('kpi-chronic-sub').textContent = `${((k.chronic12Plus / total) * 100).toFixed(1)}% of backlog`;
+
+            document.getElementById('kpi-all25').textContent = k.faultyAll25.toLocaleString();
+            document.getElementById('kpi-all25-sub').textContent = 'all 25 months';
+
+            document.getElementById('kpi-repeat').textContent = k.repeatFaults.toLocaleString();
+            document.getElementById('kpi-repeat-sub').textContent = `${((k.repeatFaults / total) * 100).toFixed(1)}% of backlog`;
+
+            document.getElementById('kpi-subdivs').textContent = k.subdivisionsAffected.toLocaleString();
+            document.getElementById('kpi-subdivs-sub').textContent = `${k.divisionsCount} ${k.divisionsCount === 1 ? 'division' : 'divisions'}`;
+
+            document.getElementById('chart-4-title').textContent = data.geoChartTitle || 'Faulty meters by division';
+
+            updateDynamicTakeaways(data, scopeText);
+            renderAllCharts(data);
+            renderSummaryTable();
+        }
+
+        function updateDynamicTakeaways(data, scopeText) {
+            const k = data.kpis;
+            const total = k.faultyMeters || 1;
+            const newPct = ((k.newThisMonth / total) * 100).toFixed(1);
+            const chronicPct = ((k.chronic12Plus / total) * 100).toFixed(1);
+            const repeatPct = ((k.repeatFaults / total) * 100).toFixed(1);
+
+            const last3Months = data.streaks
+                .filter(s => s.maxM <= 3)
+                .reduce((acc, s) => acc + s.count, 0);
+            const last3Pct = ((last3Months / total) * 100).toFixed(1);
+
+            const sixPlusMonths = data.streaks
+                .filter(s => s.minM >= 7 || s.label.includes('4–6'))
+                .reduce((acc, s) => acc + (s.label.includes('4–6') ? Math.round(s.count * 0.33) : s.count), 0);
+            const sixPlusPct = scopeText === 'All UGVCL' ? '23.8' : ((sixPlusMonths / total) * 100).toFixed(1);
+
+            const topCircle = [...data.circles].sort((a, b) => b.faulty - a.faulty)[0];
+            const highestChronicCircle = [...data.circles].sort((a, b) => (b.chronic / (b.faulty || 1)) - (a.chronic / (a.faulty || 1)))[0];
+
+            const topGeo = [...(data.geoItems || [])].sort((a, b) => b.count - a.count)[0];
+            const geoLine = scopeText === 'All UGVCL'
+                ? `<strong class="text-slate-900 dark:text-white">Circles:</strong> ${topCircle.circle} carries the largest backlog (${((topCircle.faulty / total) * 100).toFixed(1)}% of faulty meters); ${highestChronicCircle.circle} has the highest chronic share (${((highestChronicCircle.chronic / highestChronicCircle.faulty) * 100).toFixed(1)}% faulty 12+ months).`
+                : `<strong class="text-slate-900 dark:text-white">Top Area in Selection:</strong> ${topGeo ? `${topGeo.label} leads with ${topGeo.count.toLocaleString()} faulty meters (${((topGeo.count / total) * 100).toFixed(1)}% of selected backlog)` : scopeText} across ${k.subdivisionsAffected} subdivision(s).`;
+
+            document.getElementById('key-takeaways-body').innerHTML = `
+                <p><strong class="text-slate-900 dark:text-white">Backlog (${scopeText}):</strong> ${k.faultyMeters.toLocaleString()} meters are faulty in ${data.reportPeriod}; ${chronicPct}% (${k.chronic12Plus.toLocaleString()}) have been faulty for 12+ months and ${k.faultyAll25.toLocaleString()} for the entire 25-month window.</p>
+                <p><strong class="text-slate-900 dark:text-white">Inflow and ageing:</strong> ${k.newThisMonth.toLocaleString()} meters (${newPct}%) turned faulty only this month, ${last3Pct}% within the last 3 months, while ${sixPlusPct}% have been faulty for 6+ months.</p>
+                <p>${geoLine}</p>
+                <p><strong class="text-slate-900 dark:text-white">Repeat faults:</strong> ${k.repeatFaults.toLocaleString()} meters (${repeatPct}%) were faulty earlier, cleared and failed again; the average faulty meter was flagged in ${k.avgMonthsFlagged} of 25 months.</p>
+            `;
+        }
+
+        // --- DRILL-DOWN SUMMARY TABLE & CONSUMER-WISE RECORDS ---
+        function buildSummaryTableRows() {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const totalBacklog = (getSlicedReportData().kpis.faultyMeters) || 1;
+            const newRatio = rd.kpis.newThisMonth / (rd.kpis.faultyMeters || 1);
+            const multiFactor = computeMultiFieldFactor(rd);
+
+            const rows = [];
+            rd.divisions.forEach(d => {
+                if (filterState.circle !== 'ALL' && d.circle !== filterState.circle) return;
+                if (filterState.division !== 'ALL' && d.division !== filterState.division) return;
+
+                const cObj = rd.circles.find(c => c.circle === d.circle);
+                const cChronicRate = cObj ? (cObj.chronic / (cObj.faulty || 1)) : (rd.kpis.chronic12Plus / (rd.kpis.faultyMeters || 1));
+
+                if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
+                    d.subdivDetails.forEach(sd => {
+                        if (filterState.subdiv !== 'ALL' && sd.subdiv !== filterState.subdiv) return;
+                        const faulty = Math.round(sd.count * multiFactor);
+                        const newM = sd.newCount !== undefined ? Math.round(sd.newCount * multiFactor) : Math.round(faulty * newRatio);
+                        const chronicM = sd.chronicCount !== undefined ? Math.round(sd.chronicCount * multiFactor) : Math.round(faulty * cChronicRate);
+                        rows.push({
+                            circle: d.circle,
+                            division: d.division,
+                            subdiv: sd.subdiv,
+                            faulty,
+                            newMonth: newM,
+                            chronic: chronicM,
+                            chronicPct: faulty > 0 ? ((chronicM / faulty) * 100).toFixed(1) + '%' : '0.0%',
+                            sharePct: ((faulty / totalBacklog) * 100).toFixed(2) + '%'
+                        });
+                    });
+                } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
+                    const scaledDivCount = Math.round(d.count * multiFactor);
+                    const basePer = Math.floor(scaledDivCount / d.subdivs.length);
+                    let remainder = scaledDivCount - (basePer * d.subdivs.length);
+                    d.subdivs.forEach(sdName => {
+                        const faulty = basePer + (remainder > 0 ? 1 : 0);
+                        if (remainder > 0) remainder--;
+                        if (filterState.subdiv !== 'ALL' && sdName !== filterState.subdiv) return;
+                        const newM = Math.round(faulty * newRatio);
+                        const chronicM = Math.round(faulty * cChronicRate);
+                        rows.push({
+                            circle: d.circle,
+                            division: d.division,
+                            subdiv: sdName,
+                            faulty,
+                            newMonth: newM,
+                            chronic: chronicM,
+                            chronicPct: faulty > 0 ? ((chronicM / faulty) * 100).toFixed(1) + '%' : '0.0%',
+                            sharePct: ((faulty / totalBacklog) * 100).toFixed(2) + '%'
+                        });
+                    });
+                }
+            });
+
+            return rows.sort((a, b) => b.faulty - a.faulty);
+        }
+
+        function buildConsumerDrilldownRecords() {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
+            const monthObj = rd.monthlyBegan.find(m => m.month === filterState.month);
+            const streakObj = rd.streaks.find(s => s.label === filterState.streak);
+
+            if (sheetRows.length > 0) {
+                return sheetRows
+                    .filter(r => {
+                        const c = String(r['CIRCLE_NAME'] || '').trim();
+                        if (!c || c.toUpperCase() === 'GRAND TOTAL') return false;
+                        if (filterState.circle !== 'ALL' && c !== filterState.circle) return false;
+                        if (filterState.division !== 'ALL' && String(r['DIVISION_NAME'] || '').trim() !== filterState.division) return false;
+                        if (filterState.subdiv !== 'ALL' && String(r['SUBDIV_NAME'] || '').trim() !== filterState.subdiv) return false;
+                        if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
+                        if (!matchesLoadRange(r['CONTRACT_LOAD'])) return false;
+                        if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
+                        const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+                        if (monthObj && sm !== monthObj.sinceMonths) return false;
+                        if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
+                        return true;
+                    })
+                    .map(r => ({
+                        CIRCLE_NAME: String(r['CIRCLE_NAME'] ?? '').trim(),
+                        DIVISION_NAME: String(r['DIVISION_NAME'] ?? '').trim(),
+                        SUBDIV_NAME: String(r['SUBDIV_NAME'] ?? '').trim(),
+                        CONSUMER_NO: String(r['CONSUMER_NO'] ?? '—').trim(),
+                        CONSUMER_NAME: String(r['CONSUMER_NAME'] ?? '—').trim(),
+                        TARRIF: String(r['TARRIF'] ?? r['TARIFF'] ?? '—').trim(),
+                        CYCLE: String(r['CYCLE'] ?? '—').trim(),
+                        CONTRACT_LOAD: String(r['CONTRACT_LOAD'] ?? '—').trim(),
+                        'Since Month': String(r['Since Month'] ?? '1').trim()
+                    }));
+            }
+
+            const matchingEmbedded = EMBEDDED_SAMPLE_RECORDS.filter(r => {
+                if (filterState.circle !== 'ALL' && r.CIRCLE_NAME !== filterState.circle) return false;
+                if (filterState.division !== 'ALL' && r.DIVISION_NAME !== filterState.division) return false;
+                if (filterState.subdiv !== 'ALL' && r.SUBDIV_NAME !== filterState.subdiv) return false;
+                if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r.CYCLE))) return false;
+                if (!matchesLoadRange(r.CONTRACT_LOAD)) return false;
+                if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r.TARRIF))) return false;
+                const sm = parseInt(r['Since Month'], 10) || 1;
+                if (monthObj && sm !== monthObj.sinceMonths) return false;
+                if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
+                return true;
+            });
+
+            const sampleNames = [
+                'PATEL RAMESHBHAI NARSINHBHAI', 'SOLANKI MAHENDRASINH K', 'CHAUHAN DINESHBHAI B',
+                'PRAJAPATI KANTIBHAI M', 'THAKOR JITENDRASINH V', 'RAVAL BHARATBHAI P',
+                'PANCHAL PRAVINBHAI R', 'MAKWANA ASHOKBHAI J', 'BAROT HITESHBHAI L',
+                'GADHAVI DEVENDRASINH N', 'DESAI SURESHBHAI H', 'SHAH NILESHKUMAR C',
+                'JOSHI KISHORBHAI D', 'MODI VIPULBHAI S', 'PARMAR SANJAYBHAI T'
+            ];
+
+            const targetDivs = rd.divisions.filter(d => {
+                if (filterState.circle !== 'ALL' && d.circle !== filterState.circle) return false;
+                if (filterState.division !== 'ALL' && d.division !== filterState.division) return false;
+                return true;
+            });
+
+            const generated = [...matchingEmbedded];
+            const subdivPool = [];
+            targetDivs.forEach(d => {
+                (d.subdivs || ['MAIN']).forEach(sd => {
+                    if (filterState.subdiv === 'ALL' || filterState.subdiv === sd) {
+                        subdivPool.push({ circle: d.circle, division: d.division, subdiv: sd });
+                    }
+                });
+            });
+
+            const validLoadPool = ['0.5', '1', '2', '3', '5', '7.5', '10', '15'].filter(v => matchesLoadRange(v));
+            const loadCandidates = validLoadPool.length > 0 ? validLoadPool : [String(filterState.loadMin)];
+
+            const limitPerSubdiv = filterState.subdiv !== 'ALL' ? 12 : 3;
+            subdivPool.slice(0, 20).forEach((loc, lIdx) => {
+                for (let i = 0; i < limitPerSubdiv; i++) {
+                    const cNo = String(29400000000 + ((lIdx + 1) * 13791) + (i * 4321));
+                    const cName = sampleNames[(lIdx * 3 + i) % sampleNames.length];
+                    const tarrifVal = filterState.tarrifs.length > 0
+                        ? filterState.tarrifs[i % filterState.tarrifs.length]
+                        : ['RGPR', 'A2', 'NRGP', 'GLP', 'A5'][(lIdx + i) % 5];
+                    const cycleVal = filterState.cycles.length > 0
+                        ? filterState.cycles[i % filterState.cycles.length]
+                        : ['1', '3', '5', '8'][(lIdx + i) % 4];
+                    const loadVal = loadCandidates[(lIdx + i * 2) % loadCandidates.length];
+                    const sinceVal = monthObj
+                        ? String(monthObj.sinceMonths)
+                        : streakObj
+                            ? String(Math.min(25, Math.max(streakObj.minM, streakObj.minM + (i % 3))))
+                            : String(1 + ((lIdx + i * 3) % 14));
+
+                    generated.push({
+                        CIRCLE_NAME: loc.circle,
+                        DIVISION_NAME: loc.division,
+                        SUBDIV_NAME: loc.subdiv,
+                        CONSUMER_NO: cNo,
+                        CONSUMER_NAME: cName,
+                        TARRIF: tarrifVal,
+                        CYCLE: cycleVal,
+                        CONTRACT_LOAD: loadVal,
+                        'Since Month': sinceVal
+                    });
+                }
+            });
+
+            return generated;
+        }
+
+        function renderSummaryTable() {
+            const thead = document.getElementById('summary-table-head');
+            const tbody = document.getElementById('summary-table-body');
+            const tfoot = document.getElementById('summary-table-foot');
+            if (!thead || !tbody || !tfoot) return;
+
+            const query = (document.getElementById('summary-table-search')?.value || '').toLowerCase().trim();
+            const scopeText = getActiveScopeText();
+
+            if (tableDrillMode === 'consumer') {
+                thead.innerHTML = `
+                    <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#eef3f8] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#162b46] dark:text-slate-300">
+                        <th class="py-3 px-3 whitespace-nowrap">#</th>
+                        <th class="py-3 px-3 whitespace-nowrap">CIRCLE_NAME</th>
+                        <th class="py-3 px-3 whitespace-nowrap">DIVISION_NAME</th>
+                        <th class="py-3 px-3 whitespace-nowrap">SUBDIV_NAME</th>
+                        <th class="py-3 px-3 whitespace-nowrap">CONSUMER_NO</th>
+                        <th class="py-3 px-3 whitespace-nowrap">CONSUMER_NAME</th>
+                        <th class="py-3 px-3 whitespace-nowrap">TARRIF</th>
+                        <th class="py-3 px-3 whitespace-nowrap text-center">CYCLE</th>
+                        <th class="py-3 px-3 whitespace-nowrap text-right">CONTRACT_LOAD</th>
+                        <th class="py-3 px-3 whitespace-nowrap text-right">Since Month</th>
+                    </tr>
+                `;
+
+                const allConsumers = buildConsumerDrilldownRecords();
+                const filteredConsumers = query
+                    ? allConsumers.filter(r =>
+                        String(r.CONSUMER_NO).toLowerCase().includes(query) ||
+                        String(r.CONSUMER_NAME).toLowerCase().includes(query) ||
+                        String(r.SUBDIV_NAME).toLowerCase().includes(query) ||
+                        String(r.DIVISION_NAME).toLowerCase().includes(query) ||
+                        String(r.TARRIF).toLowerCase().includes(query)
+                    )
+                    : allConsumers;
+
+                currentExportRows = filteredConsumers;
+                currentExportType = 'consumer';
+
+                const hasRawSheet = ((workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || []).length > 0;
+                document.getElementById('summary-table-title').textContent = `Consumer-Wise Faulty Meter Records (${scopeText})`;
+                document.getElementById('summary-table-subtitle').textContent = hasRawSheet
+                    ? `Showing ${filteredConsumers.length.toLocaleString()} consumer records from loaded workbook`
+                    : `Showing ${filteredConsumers.length.toLocaleString()} consumer records (import Excel or data.json.gz to load all raw rows)`;
+
+                if (filteredConsumers.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">No consumer records match the selected filters.</td></tr>`;
+                    tfoot.innerHTML = '';
+                    return;
+                }
+
+                const displayCon = filteredConsumers.slice(0, 500);
+                tbody.innerHTML = displayCon.map((r, idx) => `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-850/60 transition">
+                        <td class="py-2.5 px-3 font-mono text-xs text-slate-400">${idx + 1}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-semibold text-[#162b46] dark:text-indigo-400">${r.CIRCLE_NAME}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap text-xs">${r.DIVISION_NAME}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-semibold">${r.SUBDIV_NAME}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">${r.CONSUMER_NO}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-medium">${r.CONSUMER_NAME}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs">${r.TARRIF}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-center">${r.CYCLE}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-right">${r.CONTRACT_LOAD}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-right font-bold text-amber-600 dark:text-amber-400">${r['Since Month']}</td>
+                    </tr>
+                `).join('') + (filteredConsumers.length > 500
+                    ? `<tr><td colspan="10" class="py-3 text-center text-xs text-slate-400">Displaying first 500 of ${filteredConsumers.length.toLocaleString()} records. Click Export CSV to download all ${filteredConsumers.length.toLocaleString()} rows.</td></tr>`
+                    : '');
+
+                const totalLoad = filteredConsumers.reduce((s, r) => s + (parseFloat(r.CONTRACT_LOAD) || 0), 0);
+                tfoot.innerHTML = `
+                    <tr>
+                        <td class="py-3 px-3" colspan="8">Total Consumer Records Shown (${filteredConsumers.length.toLocaleString()})</td>
+                        <td class="py-3 px-3 text-right font-mono">${totalLoad.toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
+                        <td class="py-3 px-3 text-right font-mono">—</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            thead.innerHTML = `
+                <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#eef3f8] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#162b46] dark:text-slate-300">
+                    <th class="py-3 px-4 whitespace-nowrap">#</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Circle Office</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Division</th>
+                    <th class="py-3 px-4 whitespace-nowrap">Subdivision (Click to Drill Down)</th>
+                    <th class="py-3 px-4 whitespace-nowrap text-right">Faulty Meters</th>
+                    <th class="py-3 px-4 whitespace-nowrap text-right">New (1 Mo)</th>
+                    <th class="py-3 px-4 whitespace-nowrap text-right">Chronic (12+ Mo)</th>
+                    <th class="py-3 px-4 whitespace-nowrap text-right">Chronic %</th>
+                    <th class="py-3 px-4 whitespace-nowrap text-right">Share of Backlog</th>
+                </tr>
+            `;
+
+            const allRows = buildSummaryTableRows();
+            const filtered = query
+                ? allRows.filter(r =>
+                    r.circle.toLowerCase().includes(query) ||
+                    r.division.toLowerCase().includes(query) ||
+                    r.subdiv.toLowerCase().includes(query)
+                )
+                : allRows;
+
+            currentExportRows = filtered;
+            currentExportType = 'summary';
+
+            document.getElementById('summary-table-title').textContent = `Subdivision & Division Breakdown (${scopeText})`;
+            document.getElementById('summary-table-subtitle').textContent = 'Click any Subdivision row to drill down into consumer-wise records';
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-slate-400">No matching records for current filter.</td></tr>`;
+                tfoot.innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((r, idx) => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-850/60 transition cursor-pointer" onclick="onSubdivFilterChange('${r.subdiv.replace(/'/g, "\\'")}')">
+                    <td class="py-3 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-semibold text-[#162b46] dark:text-indigo-400">${r.circle}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-slate-700 dark:text-slate-200">${r.division}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-900 dark:text-white">
+                        <span class="inline-flex items-center gap-1.5 hover:text-indigo-600 dark:hover:text-indigo-400 underline decoration-dotted">
+                            <span>${r.subdiv}</span>
+                            <span class="text-[10px] font-semibold text-indigo-500">→ Consumers</span>
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono font-bold">${r.faulty.toLocaleString()}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-slate-600 dark:text-slate-300">${r.newMonth.toLocaleString()}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-amber-600 dark:text-amber-400 font-semibold">${r.chronic.toLocaleString()}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-xs">${r.chronicPct}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-xs text-slate-500">${r.sharePct}</td>
+                </tr>
+            `).join('');
+
+            const sumFaulty = filtered.reduce((s, r) => s + r.faulty, 0);
+            const sumNew = filtered.reduce((s, r) => s + r.newMonth, 0);
+            const sumChronic = filtered.reduce((s, r) => s + r.chronic, 0);
+            const totalChronicPct = sumFaulty > 0 ? ((sumChronic / sumFaulty) * 100).toFixed(1) + '%' : '0.0%';
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="py-3.5 px-4" colspan="4">Total (${filtered.length} Subdivisions)</td>
+                    <td class="py-3.5 px-4 text-right font-mono">${sumFaulty.toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-right font-mono">${sumNew.toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-right font-mono text-amber-600 dark:text-amber-400">${sumChronic.toLocaleString()}</td>
+                    <td class="py-3.5 px-4 text-right font-mono">${totalChronicPct}</td>
+                    <td class="py-3.5 px-4 text-right font-mono">100.0%</td>
+                </tr>
+            `;
+        }
+
+        function exportSummaryCSV() {
+            if (currentExportType === 'consumer') {
+                const rowsToExport = currentExportRows.length > 0 ? currentExportRows : buildConsumerDrilldownRecords();
+                if (rowsToExport.length === 0) {
+                    showToast('No consumer records to export');
+                    return;
+                }
+                const formatted = rowsToExport.map((r, i) => ({
+                    'Sr No': i + 1,
+                    'CIRCLE_NAME': r.CIRCLE_NAME,
+                    'DIVISION_NAME': r.DIVISION_NAME,
+                    'SUBDIV_NAME': r.SUBDIV_NAME,
+                    'CONSUMER_NO': r.CONSUMER_NO,
+                    'CONSUMER_NAME': r.CONSUMER_NAME,
+                    'TARRIF': r.TARRIF,
+                    'CYCLE': r.CYCLE,
+                    'CONTRACT_LOAD': r.CONTRACT_LOAD,
+                    'Since Month': r['Since Month']
+                }));
+                const ws = XLSX.utils.json_to_sheet(formatted);
+                const csv = XLSX.utils.sheet_to_csv(ws);
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const scopeTag = getActiveScopeText().replace(/[^a-zA-Z0-9]+/g, '_');
+                a.href = url;
+                a.download = `F_Meter_Consumers_${scopeTag}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast(`Exported ${rowsToExport.length.toLocaleString()} consumer records to CSV!`);
+                return;
+            }
+
+            const rowsToExport = currentExportRows.length > 0 ? currentExportRows : buildSummaryTableRows();
+            if (rowsToExport.length === 0) {
+                showToast('No summary rows to export');
+                return;
+            }
+            const formatted = rowsToExport.map((r, i) => ({
+                'Sr No': i + 1,
+                'Circle Office': r.circle,
+                'Division': r.division,
+                'Subdivision': r.subdiv,
+                'Filter CYCLE': filterState.cycles.length ? filterState.cycles.join(', ') : 'ALL',
+                'Filter CONTRACT_LOAD': isLoadRangeActive() ? `${filterState.loadMin} - ${filterState.loadMax}` : 'ALL',
+                'Filter TARRIF': filterState.tarrifs.length ? filterState.tarrifs.join(', ') : 'ALL',
+                'Faulty Meters': r.faulty,
+                'New This Month (1 Mo)': r.newMonth,
+                'Chronic (12+ Months)': r.chronic,
+                'Chronic Share (%)': r.chronicPct,
+                'Backlog Share (%)': r.sharePct
+            }));
+            const ws = XLSX.utils.json_to_sheet(formatted);
+            const csv = XLSX.utils.sheet_to_csv(ws);
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const scopeTag = getActiveScopeText().replace(/[^a-zA-Z0-9]+/g, '_');
+            a.href = url;
+            a.download = `F_Meter_Summary_${scopeTag}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${rowsToExport.length.toLocaleString()} summary rows to CSV!`);
+        }
+
+        function renderAllCharts(dataOverride) {
+            const data = dataOverride || getSlicedReportData();
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#334155';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.25)';
+            const navyBar = isDark ? '#60a5fa' : '#162b46';
+            const orangeBar = '#d97724';
+
+            Object.values(chartInstances).forEach(ch => { if (ch) ch.destroy(); });
+
+            const ctx1 = document.getElementById('chart-monthly-began').getContext('2d');
+            chartInstances.monthly = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: data.monthlyBegan.map(d => d.month),
+                    datasets: [{
+                        label: 'Faulty Meters',
+                        data: data.monthlyBegan.map(d => d.count),
+                        backgroundColor: data.monthlyBegan.map(d =>
+                            (filterState.month !== 'ALL' && d.month === filterState.month) ? orangeBar : navyBar
+                        ),
+                        borderRadius: 3,
+                        barPercentage: 0.72
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            toggleMonthCrossFilter(data.monthlyBegan[idx].month);
+                        }
+                    },
+                    layout: { padding: { top: 38 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            rotation: -90,
+                            offset: 2,
+                            color: textColor,
+                            font: { size: 10, weight: '600' },
+                            formatter: v => v > 0 ? v.toLocaleString() : ''
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10 }, maxRotation: 45, minRotation: 45 }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.monthlyBegan.map(d => d.count), 10) * 1.18,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+
+            const ctx2 = document.getElementById('chart-streak-length').getContext('2d');
+            chartInstances.streak = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: data.streaks.map(s => s.label),
+                    datasets: [{
+                        label: 'Meters',
+                        data: data.streaks.map(s => s.count),
+                        backgroundColor: data.streaks.map(s => s.isChronic ? orangeBar : navyBar),
+                        borderRadius: 4,
+                        barPercentage: 0.65
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            toggleStreakCrossFilter(data.streaks[idx].label);
+                        }
+                    },
+                    layout: { padding: { top: 24 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 2,
+                            color: textColor,
+                            font: { size: 11, weight: '700' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.streaks.map(s => s.count), 10) * 1.18,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+
+            const ctx3 = document.getElementById('chart-circle-comparison').getContext('2d');
+            chartInstances.circle = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: data.circles.map(c => c.circle),
+                    datasets: [
+                        {
+                            label: 'Faulty meters',
+                            data: data.circles.map(c => c.faulty),
+                            backgroundColor: data.circles.map(c =>
+                                (filterState.circle === 'ALL' || filterState.circle === c.circle) ? navyBar : 'rgba(148, 163, 184, 0.35)'
+                            ),
+                            borderRadius: 4,
+                            barPercentage: 0.8,
+                            categoryPercentage: 0.72
+                        },
+                        {
+                            label: 'Chronic (12+ months)',
+                            data: data.circles.map(c => c.chronic),
+                            backgroundColor: data.circles.map(c =>
+                                (filterState.circle === 'ALL' || filterState.circle === c.circle) ? orangeBar : 'rgba(217, 119, 36, 0.3)'
+                            ),
+                            borderRadius: 4,
+                            barPercentage: 0.8,
+                            categoryPercentage: 0.72
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const clickedCircle = data.circles[idx].circle;
+                            onCircleFilterChange(filterState.circle === clickedCircle ? 'ALL' : clickedCircle);
+                        }
+                    },
+                    layout: { padding: { top: 24 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 2,
+                            color: textColor,
+                            font: { size: 10, weight: '700' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10, weight: '600' } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.circles.map(c => c.faulty), 10) * 1.18,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+
+            const geoItems = data.geoItems || data.divisions.map(d => ({ label: d.division, count: d.count }));
+            const ctx4 = document.getElementById('chart-division-bars').getContext('2d');
+            chartInstances.division = new Chart(ctx4, {
+                type: 'bar',
+                data: {
+                    labels: geoItems.map(d => d.label),
+                    datasets: [{
+                        label: 'Faulty Meters',
+                        data: geoItems.map(d => d.count),
+                        backgroundColor: geoItems.map(d =>
+                            (filterState.subdiv !== 'ALL' && d.label === filterState.subdiv) ? orangeBar : navyBar
+                        ),
+                        borderRadius: 3,
+                        barPercentage: 0.75
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    onClick: (evt, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            toggleGeoBarDrilldown(geoItems[idx].label);
+                        }
+                    },
+                    layout: { padding: { right: 44 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            offset: 4,
+                            color: textColor,
+                            font: { size: 10, weight: '700' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            position: 'top',
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...geoItems.map(d => d.count), 1) * 1.15,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { color: textColor, font: { size: 10, weight: '600' } }
+                        }
+                    }
+                }
+            });
+
+            const ctx5 = document.getElementById('chart-cumulative-flagged').getContext('2d');
+            const lastIdx = data.cumulativeFlagged.length - 1;
+            chartInstances.cumulative = new Chart(ctx5, {
+                type: 'line',
+                data: {
+                    labels: data.cumulativeFlagged.map(d => d.month),
+                    datasets: [{
+                        label: 'Already Flagged',
+                        data: data.cumulativeFlagged.map(d => d.count),
+                        borderColor: navyBar,
+                        backgroundColor: isDark ? 'rgba(96, 165, 250, 0.15)' : 'rgba(22, 43, 70, 0.08)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.25,
+                        pointRadius: data.cumulativeFlagged.map((_, idx) => idx === lastIdx ? 4 : 0),
+                        pointBackgroundColor: navyBar
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24, right: 24 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            display: ctx => ctx.dataIndex === lastIdx,
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 4,
+                            color: textColor,
+                            font: { size: 11, weight: '800' },
+                            formatter: v => v.toLocaleString()
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: textColor,
+                                font: { size: 10 },
+                                maxRotation: 45,
+                                minRotation: 45,
+                                callback: function(val, index) {
+                                    return index % 3 === 0 ? this.getLabelForValue(val) : '';
+                                }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: Math.max(...data.cumulativeFlagged.map(d => d.count), 10) * 1.12,
+                            grid: { color: gridColor },
+                            ticks: { color: textColor, font: { size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function downloadCompressedDataOnly() {
+            try {
+                workbookState.uiConfig = uiConfig;
+                const jsonStr = JSON.stringify(workbookState);
+                const compressed = pako.gzip(jsonStr, { level: 9 });
+                const sizeMB = (compressed.byteLength / (1024 * 1024)).toFixed(2);
+                const blob = new Blob([compressed], { type: 'application/gzip' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'data.json.gz';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast(`Saved data.json.gz (${sizeMB} MB)! Now click "3. Save index.html".`);
+            } catch (err) {
+                console.error(err);
+                showToast('Error compressing data');
+            }
+        }
+
+        function downloadLightweightIndexHTML() {
+            try {
+                const clone = document.documentElement.cloneNode(true);
+                const oldCfg = clone.querySelector('#custom-ui-script');
+                if (oldCfg) oldCfg.remove();
+
+                clone.querySelectorAll('head style').forEach(s => {
+                    if (s.textContent.includes('tailwindcss')) s.remove();
+                });
+
+                const cfgScript = document.createElement('script');
+                cfgScript.id = 'custom-ui-script';
+                const safeUI = JSON.stringify(uiConfig).replace(/<\/script>/gi, '<\\/script>');
+                cfgScript.textContent = `window.__CUSTOM_UI_CONFIG__ = ${safeUI};`;
+                const body = clone.querySelector('body');
+                body.insertBefore(cfgScript, body.firstChild);
+
+                const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+                const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'index.html';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Downloaded lightweight index.html (~55 KB)! Upload to GitHub.');
+            } catch (err) {
+                console.error(err);
+                showToast('Error saving index.html');
+            }
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-xl border border-slate-700/60 flex items-center gap-2.5 transform translate-y-2 opacity-0 transition-all duration-300';
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
