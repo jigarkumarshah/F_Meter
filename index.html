@@ -113,8 +113,8 @@
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-    <!-- Floating Left-Side Quick Action Bar: Reset Filters + TOP Button (Scrolls with Screen) -->
-    <div id="floating-left-controls" class="fixed bottom-5 left-5 z-50 flex items-center gap-2">
+    <!-- Floating Left-Side Quick Action Bar (Desktop Only: hidden on mobile so bottom Grand Total row is never covered) -->
+    <div id="floating-left-controls" class="hidden md:flex fixed bottom-5 left-5 z-50 items-center gap-2">
         <button type="button" id="floating-reset-btn" onclick="resetAllFilters()" title="Reset all active dashboard filters" class="px-4 py-2.5 rounded-full bg-[#162b46] hover:bg-[#1e3a5f] dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-bold shadow-2xl border border-white/20 flex items-center gap-2 transition-all duration-200 hover:scale-105 cursor-pointer">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-400"></i>
             <span>Reset Filters</span>
@@ -124,6 +124,25 @@
             <i data-lucide="arrow-up" class="w-3.5 h-3.5 stroke-[2.5]"></i>
             <span>TOP</span>
         </button>
+    </div>
+
+    <!-- Mobile Sticky Top Quick Bar (Keeps bottom Grand Total & consumer rows 100% unobstructed on mobile) -->
+    <div id="mobile-sticky-top-bar" class="md:hidden sticky top-0 z-50 bg-[#162b46]/95 backdrop-blur-md text-white px-3.5 py-2 border-b border-amber-500/40 shadow-md flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="gauge" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span class="text-xs font-extrabold tracking-tight truncate">F-Meter Hub</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="mobile-reset-btn" onclick="resetAllFilters()" class="px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-3 h-3 text-amber-400"></i>
+                <span>Reset</span>
+                <span id="mobile-reset-badge" class="hidden px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold leading-tight">0</span>
+            </button>
+            <button type="button" onclick="scrollToTop()" class="px-2.5 py-1 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-extrabold flex items-center gap-1 transition cursor-pointer">
+                <i data-lucide="arrow-up" class="w-3 h-3 stroke-[2.5]"></i>
+                <span>TOP</span>
+            </button>
+        </div>
     </div>
 
     <!-- Main App Layout -->
@@ -226,7 +245,7 @@
         <input type="file" id="excel-upload-input" accept=".xls,.xlsx,.csv" class="hidden" onchange="handleExcelUpload(event)">
 
         <!-- Main Content Area -->
-        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-12 md:pb-10 max-w-7xl mx-auto w-full">
 
             <!-- Top Action Bar (Visible ONLY to Authorized Editor: jigarkumarshah@gmail.com) -->
             <div id="top-editor-bar" class="editor-control hidden mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-emerald-600/15 via-indigo-600/15 to-violet-600/15 border border-emerald-500/30 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
@@ -692,8 +711,8 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
+                <div class="overflow-x-auto md:overflow-x-visible">
+                    <table id="summary-data-table" class="w-full text-left border-collapse md:table-fixed">
                         <thead id="summary-table-head">
                         </thead>
                         <tbody id="summary-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs sm:text-sm">
@@ -2318,9 +2337,11 @@
             if (filterState.month !== 'ALL') chips.push({ key: 'month', label: `Fault Began: ${filterState.month}` });
             if (filterState.streak !== 'ALL') chips.push({ key: 'streak', label: `Streak: ${filterState.streak}` });
 
-            // Update Floating Reset Button Badge
+            // Update Floating & Mobile Reset Button Badges
             const floatBtn = document.getElementById('floating-reset-btn');
             const floatBadge = document.getElementById('floating-reset-badge');
+            const mobBtn = document.getElementById('mobile-reset-btn');
+            const mobBadge = document.getElementById('mobile-reset-badge');
             if (floatBadge && floatBtn) {
                 if (chips.length > 0) {
                     floatBadge.textContent = chips.length;
@@ -2329,6 +2350,16 @@
                 } else {
                     floatBadge.classList.add('hidden');
                     floatBtn.classList.remove('ring-2', 'ring-amber-400/80');
+                }
+            }
+            if (mobBadge && mobBtn) {
+                if (chips.length > 0) {
+                    mobBadge.textContent = chips.length;
+                    mobBadge.classList.remove('hidden');
+                    mobBtn.classList.add('ring-1', 'ring-amber-400');
+                } else {
+                    mobBadge.classList.add('hidden');
+                    mobBtn.classList.remove('ring-1', 'ring-amber-400');
                 }
             }
 
@@ -3220,18 +3251,18 @@
 
             if (tableDrillMode === 'consumer') {
                 thead.innerHTML = `
-                    <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#eef3f8] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#162b46] dark:text-slate-300">
-                        <th class="py-3 px-3 whitespace-nowrap">#</th>
-                        <th class="py-3 px-3 whitespace-nowrap">CIRCLE_NAME</th>
-                        <th class="py-3 px-3 whitespace-nowrap">DIVISION_NAME</th>
-                        <th class="py-3 px-3 whitespace-nowrap">SUBDIV_NAME</th>
-                        <th class="py-3 px-3 whitespace-nowrap">CONSUMER_NO</th>
-                        <th class="py-3 px-3 whitespace-nowrap">CONSUMER_NAME</th>
-                        <th class="py-3 px-3 whitespace-nowrap">TARRIF</th>
-                        <th class="py-3 px-3 whitespace-nowrap text-center">CYCLE</th>
-                        <th class="py-3 px-3 whitespace-nowrap text-right">CONTRACT_LOAD</th>
-                        <th class="py-3 px-3 whitespace-nowrap text-right">Since Month</th>
-                        <th class="py-3 px-3 whitespace-nowrap text-center">Fault Status</th>
+                    <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#eef3f8] dark:bg-slate-850/90 text-[10px] font-bold uppercase tracking-tight text-[#162b46] dark:text-slate-300">
+                        <th class="py-2.5 px-1.5 w-[3%]">#</th>
+                        <th class="py-2.5 px-1.5 w-[11%]">CIRCLE</th>
+                        <th class="py-2.5 px-1.5 w-[11%]">DIVISION</th>
+                        <th class="py-2.5 px-1.5 w-[11%]">SUBDIV</th>
+                        <th class="py-2.5 px-1.5 w-[11%]">CONS. NO</th>
+                        <th class="py-2.5 px-1.5 w-[19%]">CONSUMER NAME</th>
+                        <th class="py-2.5 px-1.5 w-[6%]">TARRIF</th>
+                        <th class="py-2.5 px-1 w-[5%] text-center">CYC</th>
+                        <th class="py-2.5 px-1.5 w-[6%] text-right">LOAD</th>
+                        <th class="py-2.5 px-1.5 w-[7%] text-right">SINCE</th>
+                        <th class="py-2.5 px-1.5 w-[10%] text-center">STATUS</th>
                     </tr>
                 `;
 
@@ -3263,21 +3294,21 @@
 
                 const displayCon = filteredConsumers.slice(0, 500);
                 tbody.innerHTML = displayCon.map((r, idx) => `
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-850/60 transition">
-                        <td class="py-2.5 px-3 font-mono text-xs text-slate-400">${idx + 1}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-semibold text-[#162b46] dark:text-indigo-400">${r.CIRCLE_NAME}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap text-xs">${r.DIVISION_NAME}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-semibold">${r.SUBDIV_NAME}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">${r.CONSUMER_NO}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap text-xs font-medium">${r.CONSUMER_NAME}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs">${r.TARRIF}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-center">${r.CYCLE}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-right">${r.CONTRACT_LOAD}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-right font-bold text-amber-600 dark:text-amber-400">${r['Since Month']}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap text-center">
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-850/60 transition align-top">
+                        <td class="py-2 px-1.5 font-mono text-[11px] text-slate-400">${idx + 1}</td>
+                        <td class="py-2 px-1.5 text-[11px] font-semibold text-[#162b46] dark:text-indigo-400 break-words leading-snug">${r.CIRCLE_NAME}</td>
+                        <td class="py-2 px-1.5 text-[11px] break-words leading-snug">${r.DIVISION_NAME}</td>
+                        <td class="py-2 px-1.5 text-[11px] font-semibold break-words leading-snug">${r.SUBDIV_NAME}</td>
+                        <td class="py-2 px-1.5 font-mono text-[11px] font-bold text-indigo-600 dark:text-indigo-400 break-all leading-snug">${r.CONSUMER_NO}</td>
+                        <td class="py-2 px-1.5 text-[11px] font-medium break-words leading-snug">${r.CONSUMER_NAME}</td>
+                        <td class="py-2 px-1.5 font-mono text-[11px] break-words">${r.TARRIF}</td>
+                        <td class="py-2 px-1 font-mono text-[11px] text-center">${r.CYCLE}</td>
+                        <td class="py-2 px-1.5 font-mono text-[11px] text-right">${r.CONTRACT_LOAD}</td>
+                        <td class="py-2 px-1.5 font-mono text-[11px] text-right font-bold text-amber-600 dark:text-amber-400">${r['Since Month']} mo</td>
+                        <td class="py-2 px-1.5 text-center">
                             ${r.FAULT_TYPE === 'Repeat-Fault'
-                                ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Repeat-Fault</span>'
-                                : '<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-semibold">Continuous</span>'}
+                                ? '<span class="inline-block px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold leading-tight">Repeat</span>'
+                                : '<span class="inline-block px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-semibold leading-tight">Single</span>'}
                         </td>
                     </tr>
                 `).join('') + (filteredConsumers.length > 500
@@ -3287,10 +3318,10 @@
                 const totalLoad = filteredConsumers.reduce((s, r) => s + (parseFloat(r.CONTRACT_LOAD) || 0), 0);
                 tfoot.innerHTML = `
                     <tr>
-                        <td class="py-3 px-3" colspan="8">Total Consumer Records Shown (${filteredConsumers.length.toLocaleString()})</td>
-                        <td class="py-3 px-3 text-right font-mono">${totalLoad.toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
-                        <td class="py-3 px-3 text-right font-mono">—</td>
-                        <td class="py-3 px-3 text-center font-mono text-xs">${filterState.repeatOnly ? 'Repeat-Fault Only' : 'All'}</td>
+                        <td class="py-3 px-2 text-xs" colspan="8">Total Consumer Records Shown (${filteredConsumers.length.toLocaleString()})</td>
+                        <td class="py-3 px-1.5 text-right font-mono text-xs">${totalLoad.toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
+                        <td class="py-3 px-1.5 text-right font-mono text-xs">—</td>
+                        <td class="py-3 px-1.5 text-center font-mono text-[11px]">${filterState.repeatOnly ? 'Repeat Only' : 'All'}</td>
                     </tr>
                 `;
                 return;
@@ -3298,15 +3329,15 @@
 
             thead.innerHTML = `
                 <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#eef3f8] dark:bg-slate-850/90 text-[11px] font-bold uppercase tracking-wider text-[#162b46] dark:text-slate-300">
-                    <th class="py-3 px-4 whitespace-nowrap">#</th>
-                    <th class="py-3 px-4 whitespace-nowrap">Circle Office</th>
-                    <th class="py-3 px-4 whitespace-nowrap">Division</th>
-                    <th class="py-3 px-4 whitespace-nowrap">Subdivision (Click to Drill Down)</th>
-                    <th class="py-3 px-4 whitespace-nowrap text-right">Faulty Meters</th>
-                    <th class="py-3 px-4 whitespace-nowrap text-right">New (1 Mo)</th>
-                    <th class="py-3 px-4 whitespace-nowrap text-right">Chronic (12+ Mo)</th>
-                    <th class="py-3 px-4 whitespace-nowrap text-right">Chronic %</th>
-                    <th class="py-3 px-4 whitespace-nowrap text-right">Share of Backlog</th>
+                    <th class="py-3 px-2.5 w-[4%]">#</th>
+                    <th class="py-3 px-2.5 w-[14%]">Circle Office</th>
+                    <th class="py-3 px-2.5 w-[14%]">Division</th>
+                    <th class="py-3 px-2.5 w-[22%]">Subdivision (Click to Drill Down)</th>
+                    <th class="py-3 px-2.5 w-[10%] text-right">Faulty Meters</th>
+                    <th class="py-3 px-2.5 w-[9%] text-right">New (1 Mo)</th>
+                    <th class="py-3 px-2.5 w-[10%] text-right">Chronic (12+ Mo)</th>
+                    <th class="py-3 px-2.5 w-[8%] text-right">Chronic %</th>
+                    <th class="py-3 px-2.5 w-[9%] text-right">Share</th>
                 </tr>
             `;
 
@@ -3333,20 +3364,20 @@
 
             tbody.innerHTML = filtered.map((r, idx) => `
                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-850/60 transition cursor-pointer" onclick="toggleSubdivMultiValue('${r.subdiv.replace(/'/g, "\\'")}')">
-                    <td class="py-3 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
-                    <td class="py-3 px-4 whitespace-nowrap font-semibold text-[#162b46] dark:text-indigo-400">${r.circle}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-slate-700 dark:text-slate-200">${r.division}</td>
-                    <td class="py-3 px-4 whitespace-nowrap font-medium text-slate-900 dark:text-white">
-                        <span class="inline-flex items-center gap-1.5 hover:text-indigo-600 dark:hover:text-indigo-400 underline decoration-dotted">
+                    <td class="py-2.5 px-2.5 font-mono text-xs text-slate-400">${idx + 1}</td>
+                    <td class="py-2.5 px-2.5 text-xs font-semibold text-[#162b46] dark:text-indigo-400 break-words">${r.circle}</td>
+                    <td class="py-2.5 px-2.5 text-xs text-slate-700 dark:text-slate-200 break-words">${r.division}</td>
+                    <td class="py-2.5 px-2.5 text-xs font-medium text-slate-900 dark:text-white break-words">
+                        <span class="inline-flex flex-wrap items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 underline decoration-dotted">
                             <span>${r.subdiv}</span>
                             <span class="text-[10px] font-semibold text-indigo-500">→ Consumers</span>
                         </span>
                     </td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono font-bold">${r.faulty.toLocaleString()}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-slate-600 dark:text-slate-300">${r.newMonth.toLocaleString()}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-amber-600 dark:text-amber-400 font-semibold">${r.chronic.toLocaleString()}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-xs">${r.chronicPct}</td>
-                    <td class="py-3 px-4 whitespace-nowrap text-right font-mono text-xs text-slate-500">${r.sharePct}</td>
+                    <td class="py-2.5 px-2.5 text-right font-mono text-xs font-bold">${r.faulty.toLocaleString()}</td>
+                    <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-600 dark:text-slate-300">${r.newMonth.toLocaleString()}</td>
+                    <td class="py-2.5 px-2.5 text-right font-mono text-xs text-amber-600 dark:text-amber-400 font-semibold">${r.chronic.toLocaleString()}</td>
+                    <td class="py-2.5 px-2.5 text-right font-mono text-xs">${r.chronicPct}</td>
+                    <td class="py-2.5 px-2.5 text-right font-mono text-xs text-slate-500">${r.sharePct}</td>
                 </tr>
             `).join('');
 
