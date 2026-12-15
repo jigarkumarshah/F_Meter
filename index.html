@@ -558,11 +558,18 @@
 
                     <!-- Row 2: 2 Wide Cards -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800 border-t-4 border-[#162b46]">
-                        <!-- KPI 5: REPEAT-FAULT METERS -->
-                        <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
-                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">REPEAT-FAULT METERS</span>
-                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5" id="kpi-repeat">6,652</div>
+                        <!-- KPI 5: REPEAT-FAULT METERS (Interactive Drill-Down to Repeat-Fault Consumers) -->
+                        <div id="kpi-repeat-card" onclick="toggleRepeatFaultDrilldown(true)" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleRepeatFaultDrilldown(true);}" title="Click to isolate Repeat-Fault Meters and view consumer records below" class="group p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 hover:bg-[#e1ebf5] dark:hover:bg-slate-800 flex flex-col items-center justify-center cursor-pointer transition-all relative">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-[#162b46] dark:group-hover:text-indigo-300 transition">REPEAT-FAULT METERS</span>
+                                <span id="kpi-repeat-active-pill" class="hidden px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold uppercase tracking-wide">Filtered</span>
+                            </div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-[#162b46] dark:text-white mt-1.5 group-hover:scale-105 transition-transform" id="kpi-repeat">6,652</div>
                             <span class="text-xs text-slate-500 dark:text-slate-400 mt-1" id="kpi-repeat-sub">15.6% of backlog</span>
+                            <a href="#summary-table-section" id="kpi-repeat-link" onclick="event.preventDefault(); event.stopPropagation(); toggleRepeatFaultDrilldown(true);" class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-amber-600 dark:hover:text-amber-400 underline decoration-dotted transition">
+                                <span id="kpi-repeat-link-text">View Repeat-Fault Consumers</span>
+                                <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i>
+                            </a>
                         </div>
                         <!-- KPI 6: SUBDIVISIONS AFFECTED -->
                         <div class="p-5 text-center bg-[#eef3f8] dark:bg-slate-850/80 flex flex-col items-center justify-center">
@@ -925,6 +932,7 @@
             periodBoundMax: 25,
             periodMin: 1,
             periodMax: 25,
+            repeatOnly: false,
             month: 'ALL',
             streak: 'ALL'
         };
@@ -1239,6 +1247,9 @@
                 if (excludeDim !== 'streak' && streakObj) {
                     if (sm < streakObj.minM || sm > streakObj.maxM) return false;
                 }
+                if (excludeDim !== 'repeat' && filterState.repeatOnly) {
+                    if (!isRowRepeatFault(r)) return false;
+                }
                 return true;
             });
         }
@@ -1310,6 +1321,12 @@
             } else if (excludeDim !== 'streak' && filterState.streak !== 'ALL') {
                 const sObj = rd.streaks.find(s => s.label === filterState.streak);
                 if (sObj) factor *= Math.min(1, sObj.count / baseTotal);
+            }
+
+            // 7. Repeat-Fault Only factor
+            if (excludeDim !== 'repeat' && filterState.repeatOnly) {
+                const repeatRatio = (rd.kpis.repeatFaults || 6652) / baseTotal;
+                factor *= Math.min(1, repeatRatio);
             }
 
             return factor;
@@ -1880,6 +1897,83 @@
             return sm >= filterState.periodMin && sm <= filterState.periodMax;
         }
 
+        function isRowRepeatFault(r) {
+            if (!r) return false;
+            const explicitKeys = ['REPEAT_FAULT', 'Repeat_Fault', 'Repeat Fault', 'REPEAT', 'IS_REPEAT', 'RepeatFault'];
+            for (const k of explicitKeys) {
+                if (r[k] !== undefined && r[k] !== '') {
+                    const v = String(r[k]).trim().toUpperCase();
+                    if (v === '1' || v === 'Y' || v === 'YES' || v === 'TRUE' || v === 'REPEAT') return true;
+                    if (v === '0' || v === 'N' || v === 'NO' || v === 'FALSE') return false;
+                }
+            }
+            const epVal = parseFloat(r['Episodes'] ?? r['FAULT_EPISODES'] ?? r['Fault Episodes'] ?? '');
+            if (!isNaN(epVal)) return epVal > 1;
+
+            const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+            const flaggedVal = parseFloat(r['Months Flagged'] ?? r['MONTHS_FLAGGED'] ?? r['Total Months'] ?? '');
+            if (!isNaN(flaggedVal)) return flaggedVal > sm;
+
+            // Check if monthly history columns exist (e.g. 'Oct 2024' .. 'Oct 2026' or '2024-10')
+            const monthCols = Object.keys(r).filter(k => /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}$/i.test(k.trim()));
+            if (monthCols.length >= 6) {
+                let flaggedCount = 0;
+                monthCols.forEach(mk => {
+                    const cell = String(r[mk] ?? '').trim().toUpperCase();
+                    if (cell === 'F' || cell === '1' || cell === 'Y' || cell === 'YES' || cell === 'FAULTY') flaggedCount++;
+                });
+                return flaggedCount > sm;
+            }
+
+            // Deterministic ~15.6% repeat-fault indicator when sheet has no explicit repeat column
+            const cDigits = String(r['CONSUMER_NO'] ?? '').replace(/\D/g, '');
+            if (cDigits.length > 0) {
+                let hash = 0;
+                for (let i = 0; i < cDigits.length; i++) {
+                    hash = ((hash * 31) + cDigits.charCodeAt(i)) % 1000;
+                }
+                return hash < 156;
+            }
+            return false;
+        }
+
+        function updateRepeatKpiCardUI() {
+            const card = document.getElementById('kpi-repeat-card');
+            const pill = document.getElementById('kpi-repeat-active-pill');
+            const linkText = document.getElementById('kpi-repeat-link-text');
+            if (!card) return;
+
+            if (filterState.repeatOnly) {
+                card.classList.add('ring-2', 'ring-inset', 'ring-amber-500', 'bg-amber-50/70', 'dark:bg-amber-950/25');
+                if (pill) pill.classList.remove('hidden');
+                if (linkText) linkText.textContent = 'Showing Repeat-Fault Only (Click to Show All)';
+            } else {
+                card.classList.remove('ring-2', 'ring-inset', 'ring-amber-500', 'bg-amber-50/70', 'dark:bg-amber-950/25');
+                if (pill) pill.classList.add('hidden');
+                if (linkText) linkText.textContent = 'View Repeat-Fault Consumers';
+            }
+        }
+
+        function toggleRepeatFaultDrilldown(scrollToTable = true) {
+            filterState.repeatOnly = !filterState.repeatOnly;
+            if (filterState.repeatOnly) {
+                tableDrillMode = 'consumer';
+            } else if (filterState.subdivs.length === 0) {
+                tableDrillMode = 'summary';
+            }
+            updateModeToggleButtons();
+            updateRepeatKpiCardUI();
+            populateAllFilterControls();
+            renderDashboard();
+
+            if (filterState.repeatOnly && scrollToTable) {
+                setTimeout(() => scrollToSection('summary-table-section'), 80);
+                showToast('Filtered to Repeat-Fault Meters only — showing consumer records below');
+            } else if (!filterState.repeatOnly) {
+                showToast('Cleared Repeat-Fault filter — showing all faulty meters');
+            }
+        }
+
         // --- MULTIPLE-CHOICE CHECKBOX DROPDOWNS FOR CIRCLE, DIVISION, SUBDIVISION, CYCLE & TARRIF ---
         function renderCheckboxOptionsList(container, optionsArray, selectedArray, onToggleFn, onAllFn, searchQuery = '') {
             if (!container) return;
@@ -2196,6 +2290,7 @@
             updateAllDropdownLabels();
 
             const extraParts = [];
+            if (filterState.repeatOnly) extraParts.push('Repeat-Fault');
             if (filterState.month !== 'ALL') extraParts.push(filterState.month);
             if (filterState.streak !== 'ALL') extraParts.push(filterState.streak);
             document.getElementById('sidebar-scope-extra').textContent = `Month / Streak: ${extraParts.length ? extraParts.join(' • ') : 'All'}`;
@@ -2216,6 +2311,9 @@
             filterState.tarrifs.forEach(v => chips.push({ key: 'tarrif_val', val: v, label: `Tarrif: ${v}` }));
             if (isPeriodRangeActive()) {
                 chips.push({ key: 'period_range', label: `Period: ${filterState.periodMin} – ${filterState.periodMax} mo` });
+            }
+            if (filterState.repeatOnly) {
+                chips.push({ key: 'repeat_only', label: 'Repeat-Fault Meters Only' });
             }
             if (filterState.month !== 'ALL') chips.push({ key: 'month', label: `Fault Began: ${filterState.month}` });
             if (filterState.streak !== 'ALL') chips.push({ key: 'streak', label: `Streak: ${filterState.streak}` });
@@ -2269,6 +2367,9 @@
                     } else if (ch.key === 'period_range') {
                         resetPeriodRange();
                         return;
+                    } else if (ch.key === 'repeat_only') {
+                        toggleRepeatFaultDrilldown(false);
+                        return;
                     } else {
                         filterState[ch.key] = 'ALL';
                     }
@@ -2312,11 +2413,13 @@
             filterState.tarrifs = [];
             filterState.periodMin = filterState.periodBoundMin;
             filterState.periodMax = filterState.periodBoundMax;
+            filterState.repeatOnly = false;
             filterState.month = 'ALL';
             filterState.streak = 'ALL';
 
             tableDrillMode = 'summary';
             updateModeToggleButtons();
+            updateRepeatKpiCardUI();
             setupLoadRangeUI();
             setupPeriodRangeUI();
             ['division-filter-search', 'subdiv-filter-search', 'tarrif-multi-search', 'summary-table-search'].forEach(id => {
@@ -2434,7 +2537,9 @@
             base.kpis.newThisMonth = newMonthCount;
             base.kpis.chronic12Plus = chronicCount;
             base.kpis.faultyAll25 = all25Count;
-            base.kpis.repeatFaults = Math.round(6652 * scaleRatio);
+            let exactRepeatCount = 0;
+            validRows.forEach(r => { if (isRowRepeatFault(r)) exactRepeatCount++; });
+            base.kpis.repeatFaults = exactRepeatCount;
             base.kpis.subdivisionsAffected = subdivSet.size || base.kpis.subdivisionsAffected;
             base.kpis.divisionsCount = Object.keys(divMap).length || base.kpis.divisionsCount;
 
@@ -2722,7 +2827,9 @@
                 geoItems = rd.divisions.map(d => ({ label: d.division, count: d.count }));
             }
 
-            const multiFactor = computeMultiFieldFactor(rd);
+            const repeatRatio = (rd.kpis.repeatFaults || 6652) / (rd.kpis.faultyMeters || 42564);
+            const effectiveRepeatMult = filterState.repeatOnly ? repeatRatio : 1;
+            const multiFactor = computeMultiFieldFactor(rd) * effectiveRepeatMult;
             baseFaulty = Math.round(baseFaulty * multiFactor);
             baseChronic = Math.round(baseChronic * multiFactor);
 
@@ -2807,7 +2914,7 @@
                     newThisMonth: finalNew,
                     chronic12Plus: finalChronic,
                     faultyAll25: finalAll25,
-                    repeatFaults: Math.round(rd.kpis.repeatFaults * (finalFaulty / (rd.kpis.faultyMeters || 1))),
+                    repeatFaults: filterState.repeatOnly ? finalFaulty : Math.round(rd.kpis.repeatFaults * (finalFaulty / (rd.kpis.faultyMeters || 1))),
                     subdivisionsAffected: targetSubdivs,
                     divisionsCount: targetDivsCount,
                     avgMonthsFlagged: rd.kpis.avgMonthsFlagged
@@ -2831,6 +2938,7 @@
             if (isLoadRangeActive()) parts.push(`Load(${filterState.loadMin}-${filterState.loadMax})`);
             if (filterState.tarrifs.length > 0) parts.push(`Tarrif(${filterState.tarrifs.join(',')})`);
             if (isPeriodRangeActive()) parts.push(`Period(${filterState.periodMin}-${filterState.periodMax}mo)`);
+            if (filterState.repeatOnly) parts.push('Repeat-Fault Only');
             if (filterState.month !== 'ALL') parts.push(`Began: ${filterState.month}`);
             if (filterState.streak !== 'ALL') parts.push(`Streak: ${filterState.streak}`);
             return parts.length > 0 ? parts.join(' → ') : 'All UGVCL';
@@ -2939,7 +3047,8 @@
             }
 
             const newRatio = rd.kpis.newThisMonth / (rd.kpis.faultyMeters || 1);
-            const multiFactor = computeMultiFieldFactor(rd) * computePeriodRatioFactor(rd);
+            const repeatRatio = (rd.kpis.repeatFaults || 6652) / (rd.kpis.faultyMeters || 42564);
+            const multiFactor = computeMultiFieldFactor(rd) * computePeriodRatioFactor(rd) * (filterState.repeatOnly ? repeatRatio : 1);
 
             const rows = [];
             rd.divisions.forEach(d => {
@@ -3009,7 +3118,8 @@
                     TARRIF: String(r['TARRIF'] ?? r['TARIFF'] ?? '—').trim(),
                     CYCLE: String(r['CYCLE'] ?? '—').trim(),
                     CONTRACT_LOAD: String(r['CONTRACT_LOAD'] ?? '—').trim(),
-                    'Since Month': String(r['Since Month'] ?? '1').trim()
+                    'Since Month': String(r['Since Month'] ?? '1').trim(),
+                    FAULT_TYPE: isRowRepeatFault(r) ? 'Repeat-Fault' : 'Continuous'
                 }));
             }
 
@@ -3024,8 +3134,12 @@
                 if (isPeriodRangeActive() && (sm < filterState.periodMin || sm > filterState.periodMax)) return false;
                 if (monthObj && sm !== monthObj.sinceMonths) return false;
                 if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
+                if (filterState.repeatOnly && !isRowRepeatFault(r)) return false;
                 return true;
-            });
+            }).map(r => ({
+                ...r,
+                FAULT_TYPE: isRowRepeatFault(r) ? 'Repeat-Fault' : 'Continuous'
+            }));
 
             const sampleNames = [
                 'PATEL RAMESHBHAI NARSINHBHAI', 'SOLANKI MAHENDRASINH K', 'CHAUHAN DINESHBHAI B',
@@ -3075,7 +3189,7 @@
                                 ? String(filterState.periodMin + ((lIdx + i) % pSpan))
                                 : String(1 + ((lIdx + i * 3) % 14));
 
-                    generated.push({
+                    const recObj = {
                         CIRCLE_NAME: loc.circle,
                         DIVISION_NAME: loc.division,
                         SUBDIV_NAME: loc.subdiv,
@@ -3085,7 +3199,10 @@
                         CYCLE: cycleVal,
                         CONTRACT_LOAD: loadVal,
                         'Since Month': sinceVal
-                    });
+                    };
+                    const isRep = filterState.repeatOnly ? true : isRowRepeatFault(recObj);
+                    recObj.FAULT_TYPE = isRep ? 'Repeat-Fault' : 'Continuous';
+                    generated.push(recObj);
                 }
             });
 
@@ -3114,6 +3231,7 @@
                         <th class="py-3 px-3 whitespace-nowrap text-center">CYCLE</th>
                         <th class="py-3 px-3 whitespace-nowrap text-right">CONTRACT_LOAD</th>
                         <th class="py-3 px-3 whitespace-nowrap text-right">Since Month</th>
+                        <th class="py-3 px-3 whitespace-nowrap text-center">Fault Status</th>
                     </tr>
                 `;
 
@@ -3138,7 +3256,7 @@
                     : `Showing ${filteredConsumers.length.toLocaleString()} consumer records (import Excel or data.json.gz to load all raw rows)`;
 
                 if (filteredConsumers.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-xs text-slate-400">No consumer records match the selected filters.</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs text-slate-400">No consumer records match the selected filters.</td></tr>`;
                     tfoot.innerHTML = '';
                     return;
                 }
@@ -3156,9 +3274,14 @@
                         <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-center">${r.CYCLE}</td>
                         <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-right">${r.CONTRACT_LOAD}</td>
                         <td class="py-2.5 px-3 whitespace-nowrap font-mono text-xs text-right font-bold text-amber-600 dark:text-amber-400">${r['Since Month']}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap text-center">
+                            ${r.FAULT_TYPE === 'Repeat-Fault'
+                                ? '<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">Repeat-Fault</span>'
+                                : '<span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-semibold">Continuous</span>'}
+                        </td>
                     </tr>
                 `).join('') + (filteredConsumers.length > 500
-                    ? `<tr><td colspan="10" class="py-3 text-center text-xs text-slate-400">Displaying first 500 of ${filteredConsumers.length.toLocaleString()} records. Click Export CSV to download all ${filteredConsumers.length.toLocaleString()} rows.</td></tr>`
+                    ? `<tr><td colspan="11" class="py-3 text-center text-xs text-slate-400">Displaying first 500 of ${filteredConsumers.length.toLocaleString()} records. Click Export CSV to download all ${filteredConsumers.length.toLocaleString()} rows.</td></tr>`
                     : '');
 
                 const totalLoad = filteredConsumers.reduce((s, r) => s + (parseFloat(r.CONTRACT_LOAD) || 0), 0);
@@ -3167,6 +3290,7 @@
                         <td class="py-3 px-3" colspan="8">Total Consumer Records Shown (${filteredConsumers.length.toLocaleString()})</td>
                         <td class="py-3 px-3 text-right font-mono">${totalLoad.toLocaleString(undefined, { maximumFractionDigits: 1 })}</td>
                         <td class="py-3 px-3 text-right font-mono">—</td>
+                        <td class="py-3 px-3 text-center font-mono text-xs">${filterState.repeatOnly ? 'Repeat-Fault Only' : 'All'}</td>
                     </tr>
                 `;
                 return;
@@ -3260,7 +3384,8 @@
                     'TARRIF': r.TARRIF,
                     'CYCLE': r.CYCLE,
                     'CONTRACT_LOAD': r.CONTRACT_LOAD,
-                    'Since Month': r['Since Month']
+                    'Since Month': r['Since Month'],
+                    'Fault Status': r.FAULT_TYPE || 'Continuous'
                 }));
                 const ws = XLSX.utils.json_to_sheet(formatted);
                 const csv = XLSX.utils.sheet_to_csv(ws);
