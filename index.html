@@ -954,8 +954,6 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
-
-            // Default to Viewer Mode for all users; unlock Editor Mode ONLY for jigarkumarshah@gmail.com
             setViewerMode(!isAuthorizedEditorSession());
 
             document.getElementById('theme-toggle').addEventListener('click', () => {
@@ -1004,8 +1002,24 @@
             Object.entries(menuIds).forEach(([key, id]) => {
                 const el = document.getElementById(id);
                 if (!el) return;
-                if (key === type) el.classList.toggle('hidden');
-                else el.classList.add('hidden');
+                if (key === type) {
+                    const willOpen = el.classList.contains('hidden');
+                    el.classList.toggle('hidden');
+                    if (willOpen) {
+                        // Refresh dynamic counts right as the user opens the dropdown
+                        if (type === 'circle' || type === 'division' || type === 'subdiv') {
+                            renderJurisdictionMenuOptions(type);
+                        } else if (type === 'cycle' || type === 'tarrif') {
+                            renderMultiCheckboxList(type, document.getElementById(`${type}-multi-search`)?.value || '');
+                        } else if (type === 'load') {
+                            updateLoadSliderVisuals();
+                        } else if (type === 'period') {
+                            updatePeriodSliderVisuals();
+                        }
+                    }
+                } else {
+                    el.classList.add('hidden');
+                }
             });
         }
 
@@ -1174,6 +1188,308 @@
             });
         }
 
+        // =========================================================================
+        // BI-DIRECTIONAL CROSS-FILTER ENGINE (POWER BI–STYLE LEAVE-ONE-OUT SLICERS)
+        // =========================================================================
+
+        function getRawSheetRows() {
+            const rows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
+            return rows.filter(r => {
+                const c = String(r['CIRCLE_NAME'] || '').trim().toUpperCase();
+                return c && c !== 'GRAND TOTAL';
+            });
+        }
+
+        /**
+         * Returns raw rows filtered by ALL active filters EXCEPT `excludeDim`.
+         * Used when raw rows are loaded so every dropdown's option counts reflect the active slice!
+         */
+        function getFilteredRawRowsExcluding(excludeDim = null) {
+            const rawRows = getRawSheetRows();
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const monthObj = rd.monthlyBegan.find(m => m.month === filterState.month);
+            const streakObj = rd.streaks.find(s => s.label === filterState.streak);
+
+            return rawRows.filter(r => {
+                if (excludeDim !== 'circle' && filterState.circles.length > 0) {
+                    if (!filterState.circles.includes(String(r['CIRCLE_NAME'] || '').trim())) return false;
+                }
+                if (excludeDim !== 'division' && filterState.divisions.length > 0) {
+                    if (!filterState.divisions.includes(String(r['DIVISION_NAME'] || '').trim())) return false;
+                }
+                if (excludeDim !== 'subdiv' && filterState.subdivs.length > 0) {
+                    if (!filterState.subdivs.includes(String(r['SUBDIV_NAME'] || '').trim())) return false;
+                }
+                if (excludeDim !== 'cycle' && filterState.cycles.length > 0) {
+                    if (!filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
+                }
+                if (excludeDim !== 'load' && isLoadRangeActive()) {
+                    if (!matchesLoadRange(r['CONTRACT_LOAD'])) return false;
+                }
+                if (excludeDim !== 'tarrif' && filterState.tarrifs.length > 0) {
+                    if (!filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
+                }
+                const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+                if (excludeDim !== 'period' && isPeriodRangeActive()) {
+                    if (sm < filterState.periodMin || sm > filterState.periodMax) return false;
+                }
+                if (excludeDim !== 'month' && monthObj) {
+                    if (sm !== monthObj.sinceMonths) return false;
+                }
+                if (excludeDim !== 'streak' && streakObj) {
+                    if (sm < streakObj.minM || sm > streakObj.maxM) return false;
+                }
+                return true;
+            });
+        }
+
+        /**
+         * Computes the active slice factor excluding `excludeDim` when operating in summary fallback mode
+         * (before Excel / data.json.gz is loaded), so dropdown counts dynamically scale to the active slice
+         * instead of staying fixed at 42,564!
+         */
+        function computeFallbackSliceFactorExcluding(excludeDim = null) {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const baseTotal = rd.kpis.faultyMeters || 42564;
+            let factor = 1;
+
+            // 1. Jurisdiction factor (Circle / Division / Subdivision)
+            if (excludeDim !== 'circle' && excludeDim !== 'division' && excludeDim !== 'subdiv') {
+                const jTotal = getJurisdictionSelectedBaseCount(rd);
+                factor *= Math.min(1, jTotal / baseTotal);
+            } else if (excludeDim === 'subdiv') {
+                // Respect Circle + Division when computing Subdivision counts
+                const activeDivs = rd.divisions.filter(d => {
+                    if (filterState.circles.length > 0 && !filterState.circles.includes(d.circle)) return false;
+                    if (filterState.divisions.length > 0 && !filterState.divisions.includes(d.division)) return false;
+                    return true;
+                });
+                const divSum = activeDivs.reduce((s, d) => s + d.count, 0);
+                factor *= Math.min(1, divSum / baseTotal);
+            } else if (excludeDim === 'division') {
+                // Respect Circle when computing Division counts
+                if (filterState.circles.length > 0) {
+                    const cSum = rd.circles.filter(c => filterState.circles.includes(c.circle)).reduce((s, c) => s + c.faulty, 0);
+                    factor *= Math.min(1, cSum / baseTotal);
+                }
+            }
+
+            // 2. CYCLE factor
+            if (excludeDim !== 'cycle' && filterState.cycles.length > 0) {
+                const cOpts = rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
+                const cSum = cOpts.filter(o => filterState.cycles.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, cSum / baseTotal);
+            }
+
+            // 3. CONTRACT_LOAD factor
+            if (excludeDim !== 'load' && isLoadRangeActive()) {
+                const lOpts = rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
+                const lSum = lOpts.filter(o => {
+                    const v = parseFloat(o.value);
+                    return !isNaN(v) && v >= filterState.loadMin && v <= filterState.loadMax;
+                }).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, lSum / baseTotal);
+            }
+
+            // 4. TARRIF factor
+            if (excludeDim !== 'tarrif' && filterState.tarrifs.length > 0) {
+                const tOpts = rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
+                const tSum = tOpts.filter(o => filterState.tarrifs.includes(String(o.value))).reduce((s, o) => s + o.count, 0);
+                factor *= Math.min(1, tSum / baseTotal);
+            }
+
+            // 5. Period (Since Month) factor
+            if (excludeDim !== 'period' && isPeriodRangeActive()) {
+                factor *= computePeriodRatioFactor(rd);
+            }
+
+            // 6. Month / Streak chart click factor
+            if (excludeDim !== 'month' && filterState.month !== 'ALL') {
+                const mObj = rd.monthlyBegan.find(m => m.month === filterState.month);
+                if (mObj) factor *= Math.min(1, mObj.count / baseTotal);
+            } else if (excludeDim !== 'streak' && filterState.streak !== 'ALL') {
+                const sObj = rd.streaks.find(s => s.label === filterState.streak);
+                if (sObj) factor *= Math.min(1, sObj.count / baseTotal);
+            }
+
+            return factor;
+        }
+
+        function getJurisdictionSelectedBaseCount(rd) {
+            const activeDivObjs = rd.divisions.filter(d => {
+                if (filterState.circles.length > 0 && !filterState.circles.includes(d.circle)) return false;
+                if (filterState.divisions.length > 0 && !filterState.divisions.includes(d.division)) return false;
+                return true;
+            });
+
+            if (filterState.subdivs.length > 0) {
+                let sum = 0;
+                activeDivObjs.forEach(d => {
+                    if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
+                        d.subdivDetails.forEach(sd => {
+                            if (filterState.subdivs.includes(sd.subdiv)) sum += sd.count;
+                        });
+                    } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
+                        const per = Math.max(1, Math.round(d.count / d.subdivs.length));
+                        d.subdivs.forEach(sdName => {
+                            if (filterState.subdivs.includes(sdName)) sum += per;
+                        });
+                    }
+                });
+                return sum;
+            }
+            if (filterState.divisions.length > 0) {
+                return activeDivObjs.reduce((s, d) => s + d.count, 0);
+            }
+            if (filterState.circles.length > 0) {
+                return rd.circles.filter(c => filterState.circles.includes(c.circle)).reduce((s, c) => s + c.faulty, 0);
+            }
+            return rd.kpis.faultyMeters;
+        }
+
+        /**
+         * Returns dynamically filtered & counted option arrays for ANY dimension:
+         * 'circle', 'division', 'subdiv', 'cycle', 'tarrif'.
+         */
+        function getDynamicDimensionOptions(dim) {
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const rawRows = getRawSheetRows();
+
+            if (rawRows.length > 0) {
+                const sliceRows = getFilteredRawRowsExcluding(dim);
+                const counts = {};
+
+                if (dim === 'circle') {
+                    rd.circles.forEach(c => { counts[c.circle] = 0; });
+                    sliceRows.forEach(r => {
+                        const val = String(r['CIRCLE_NAME'] || '').trim();
+                        if (val) counts[val] = (counts[val] || 0) + 1;
+                    });
+                    return Object.entries(counts)
+                        .map(([value, count]) => ({ value, label: value, count }))
+                        .sort((a, b) => b.count - a.count);
+                }
+
+                if (dim === 'division') {
+                    const validDivs = rd.divisions.filter(d =>
+                        filterState.circles.length === 0 || filterState.circles.includes(d.circle)
+                    );
+                    validDivs.forEach(d => { counts[d.division] = 0; });
+                    sliceRows.forEach(r => {
+                        const val = String(r['DIVISION_NAME'] || '').trim();
+                        if (val && (val in counts)) counts[val] += 1;
+                    });
+                    return Object.entries(counts)
+                        .map(([value, count]) => ({ value, label: value, count }))
+                        .sort((a, b) => b.count - a.count);
+                }
+
+                if (dim === 'subdiv') {
+                    const validDivs = rd.divisions.filter(d => {
+                        if (filterState.circles.length > 0 && !filterState.circles.includes(d.circle)) return false;
+                        if (filterState.divisions.length > 0 && !filterState.divisions.includes(d.division)) return false;
+                        return true;
+                    });
+                    validDivs.forEach(d => {
+                        (d.subdivs || []).forEach(sd => { counts[sd] = 0; });
+                    });
+                    sliceRows.forEach(r => {
+                        const val = String(r['SUBDIV_NAME'] || '').trim();
+                        if (val && (val in counts)) counts[val] += 1;
+                    });
+                    return Object.entries(counts)
+                        .map(([value, count]) => ({ value, label: value, count }))
+                        .sort((a, b) => b.count - a.count);
+                }
+
+                if (dim === 'cycle') {
+                    const baseCycles = rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
+                    baseCycles.forEach(o => { counts[String(o.value)] = 0; });
+                    sliceRows.forEach(r => {
+                        const val = String(r['CYCLE'] ?? '').trim();
+                        if (val !== '') counts[val] = (counts[val] || 0) + 1;
+                    });
+                    return sortSmartOptions(counts).map(o => ({ value: o.value, label: o.value, count: o.count }));
+                }
+
+                if (dim === 'tarrif') {
+                    const baseTarrifs = rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
+                    baseTarrifs.forEach(o => { counts[String(o.value)] = 0; });
+                    sliceRows.forEach(r => {
+                        const val = String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim();
+                        if (val !== '') counts[val] = (counts[val] || 0) + 1;
+                    });
+                    return Object.entries(counts)
+                        .map(([value, count]) => ({ value, label: value, count }))
+                        .sort((a, b) => b.count - a.count);
+                }
+            }
+
+            // Fallback proportional bi-directional scaling when raw sheet is not yet loaded
+            const factor = computeFallbackSliceFactorExcluding(dim);
+
+            if (dim === 'circle') {
+                return rd.circles.map(c => ({
+                    value: c.circle,
+                    label: c.circle,
+                    count: Math.round(c.faulty * factor)
+                }));
+            }
+
+            if (dim === 'division') {
+                const availDivs = filterState.circles.length === 0
+                    ? rd.divisions
+                    : rd.divisions.filter(d => filterState.circles.includes(d.circle));
+                return availDivs.map(d => ({
+                    value: d.division,
+                    label: d.division,
+                    count: Math.round(d.count * factor)
+                }));
+            }
+
+            if (dim === 'subdiv') {
+                const availDivs = rd.divisions.filter(d => {
+                    if (filterState.circles.length > 0 && !filterState.circles.includes(d.circle)) return false;
+                    if (filterState.divisions.length > 0 && !filterState.divisions.includes(d.division)) return false;
+                    return true;
+                });
+                const subdivOpts = [];
+                availDivs.forEach(d => {
+                    if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
+                        d.subdivDetails.forEach(sd => {
+                            subdivOpts.push({ value: sd.subdiv, label: sd.subdiv, count: Math.round(sd.count * factor) });
+                        });
+                    } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
+                        const perSubdiv = Math.max(1, Math.round(d.count / d.subdivs.length));
+                        d.subdivs.forEach(sdName => {
+                            subdivOpts.push({ value: sdName, label: sdName, count: Math.round(perSubdiv * factor) });
+                        });
+                    }
+                });
+                return subdivOpts;
+            }
+
+            if (dim === 'cycle') {
+                const baseCycles = rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
+                return baseCycles.map(o => ({
+                    value: String(o.value),
+                    label: String(o.value),
+                    count: Math.round(o.count * factor)
+                }));
+            }
+
+            if (dim === 'tarrif') {
+                const baseTarrifs = rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
+                return baseTarrifs.map(o => ({
+                    value: String(o.value),
+                    label: String(o.value),
+                    count: Math.round(o.count * factor)
+                }));
+            }
+
+            return [];
+        }
+
         // --- CONTRACT_LOAD MIN/MAX BOXES & DUAL SLIDING BAR ---
         function syncLoadBoundsFromReport() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
@@ -1231,6 +1547,36 @@
                    filterState.loadMax < filterState.loadBoundMax - 1e-6;
         }
 
+        function getDynamicLoadSliceSummary() {
+            const rawRows = getRawSheetRows();
+            if (rawRows.length > 0) {
+                const sliceRows = getFilteredRawRowsExcluding('load');
+                const matchedRows = sliceRows.filter(r => matchesLoadRange(r['CONTRACT_LOAD']));
+                const nums = sliceRows.map(r => parseFloat(String(r['CONTRACT_LOAD'] ?? '').replace(/,/g, ''))).filter(n => !isNaN(n));
+                return {
+                    totalInSlice: sliceRows.length,
+                    matchedCount: matchedRows.length,
+                    sliceMin: nums.length ? Math.min(...nums) : filterState.loadBoundMin,
+                    sliceMax: nums.length ? Math.max(...nums) : filterState.loadBoundMax
+                };
+            }
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const factor = computeFallbackSliceFactorExcluding('load');
+            const totalInSlice = Math.round((rd.kpis.faultyMeters || 42564) * factor);
+            const lOpts = rd.loadOptions || DEFAULT_REPORT_DATA.loadOptions;
+            const lSum = lOpts.filter(o => {
+                const v = parseFloat(o.value);
+                return !isNaN(v) && v >= filterState.loadMin && v <= filterState.loadMax;
+            }).reduce((s, o) => s + o.count, 0);
+            const matchedCount = Math.round(lSum * factor);
+            return {
+                totalInSlice,
+                matchedCount,
+                sliceMin: filterState.loadBoundMin,
+                sliceMax: filterState.loadBoundMax
+            };
+        }
+
         function updateLoadSliderVisuals() {
             const bMin = filterState.loadBoundMin;
             const bMax = filterState.loadBoundMax;
@@ -1248,14 +1594,15 @@
             const sideEl = document.getElementById('sidebar-scope-load');
             const countTextEl = document.getElementById('load-active-count-text');
 
+            const stats = getDynamicLoadSliceSummary();
             const active = isLoadRangeActive();
             const textStr = active ? `${filterState.loadMin} – ${filterState.loadMax}` : 'ALL';
             if (labelEl) labelEl.textContent = `CONTRACT_LOAD: ${textStr}`;
             if (sideEl) sideEl.textContent = `CONTRACT_LOAD: ${textStr}`;
             if (countTextEl) {
                 countTextEl.textContent = active
-                    ? `Range: ${filterState.loadMin} to ${filterState.loadMax}`
-                    : `All loads (${bMin} – ${bMax})`;
+                    ? `${stats.matchedCount.toLocaleString()} of ${stats.totalInSlice.toLocaleString()} meters`
+                    : `All ${stats.totalInSlice.toLocaleString()} meters (${stats.sliceMin}–${stats.sliceMax})`;
             }
         }
 
@@ -1281,8 +1628,7 @@
             if (minInput) minInput.value = vMin;
             if (maxInput) maxInput.value = vMax;
 
-            updateLoadSliderVisuals();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1313,8 +1659,7 @@
             if (minSlider) minSlider.value = vMin;
             if (maxSlider) maxSlider.value = vMax;
 
-            updateLoadSliderVisuals();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1328,7 +1673,7 @@
             filterState.loadMin = clampedMin;
             filterState.loadMax = clampedMax;
             setupLoadRangeUI();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1336,7 +1681,7 @@
             filterState.loadMin = filterState.loadBoundMin;
             filterState.loadMax = filterState.loadBoundMax;
             setupLoadRangeUI();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1396,6 +1741,31 @@
                    filterState.periodMax < filterState.periodBoundMax;
         }
 
+        function getDynamicPeriodSliceSummary() {
+            const rawRows = getRawSheetRows();
+            if (rawRows.length > 0) {
+                const sliceRows = getFilteredRawRowsExcluding('period');
+                const matchedRows = sliceRows.filter(r => matchesPeriodRange(r['Since Month']));
+                const nums = sliceRows.map(r => Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1))));
+                return {
+                    totalInSlice: sliceRows.length,
+                    matchedCount: matchedRows.length,
+                    sliceMin: nums.length ? Math.min(...nums) : filterState.periodBoundMin,
+                    sliceMax: nums.length ? Math.max(...nums) : filterState.periodBoundMax
+                };
+            }
+            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const factor = computeFallbackSliceFactorExcluding('period');
+            const totalInSlice = Math.round((rd.kpis.faultyMeters || 42564) * factor);
+            const matchedCount = Math.round(totalInSlice * computePeriodRatioFactor(rd));
+            return {
+                totalInSlice,
+                matchedCount,
+                sliceMin: filterState.periodBoundMin,
+                sliceMax: filterState.periodBoundMax
+            };
+        }
+
         function updatePeriodSliderVisuals() {
             const bMin = filterState.periodBoundMin;
             const bMax = filterState.periodBoundMax;
@@ -1413,14 +1783,15 @@
             const sideEl = document.getElementById('sidebar-scope-period');
             const countTextEl = document.getElementById('period-active-count-text');
 
+            const stats = getDynamicPeriodSliceSummary();
             const active = isPeriodRangeActive();
             const textStr = active ? `${filterState.periodMin} – ${filterState.periodMax} mo` : 'ALL';
             if (labelEl) labelEl.textContent = `Period: ${textStr}`;
             if (sideEl) sideEl.textContent = `Period: ${textStr}`;
             if (countTextEl) {
                 countTextEl.textContent = active
-                    ? `Duration: ${filterState.periodMin} to ${filterState.periodMax} mo`
-                    : `All periods (${bMin} – ${bMax} mo)`;
+                    ? `${stats.matchedCount.toLocaleString()} of ${stats.totalInSlice.toLocaleString()} meters`
+                    : `All ${stats.totalInSlice.toLocaleString()} meters (${stats.sliceMin}–${stats.sliceMax} mo)`;
             }
         }
 
@@ -1446,8 +1817,7 @@
             if (minInput) minInput.value = vMin;
             if (maxInput) maxInput.value = vMax;
 
-            updatePeriodSliderVisuals();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1478,8 +1848,7 @@
             if (minSlider) minSlider.value = vMin;
             if (maxSlider) maxSlider.value = vMax;
 
-            updatePeriodSliderVisuals();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1493,7 +1862,7 @@
             filterState.periodMin = clampedMin;
             filterState.periodMax = clampedMax;
             setupPeriodRangeUI();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1501,7 +1870,7 @@
             filterState.periodMin = filterState.periodBoundMin;
             filterState.periodMax = filterState.periodBoundMax;
             setupPeriodRangeUI();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1562,8 +1931,9 @@
 
             filteredOpts.forEach(item => {
                 const valStr = String(item.value);
+                const isZero = (item.count || 0) === 0 && !selectedArray.includes(valStr);
                 const label = document.createElement('label');
-                label.className = 'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-xs';
+                label.className = `flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer text-xs ${isZero ? 'opacity-45' : ''}`;
 
                 const left = document.createElement('div');
                 left.className = 'flex items-center gap-2 truncate';
@@ -1593,40 +1963,18 @@
         }
 
         function getJurisdictionOptionArrays() {
-            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
-            const circleOpts = rd.circles.map(c => ({ value: c.circle, label: c.circle, count: c.faulty }));
-
-            const availDivs = filterState.circles.length === 0
-                ? rd.divisions
-                : rd.divisions.filter(d => filterState.circles.includes(d.circle));
-
-            const divOpts = availDivs.map(d => ({ value: d.division, label: d.division, count: d.count, circle: d.circle }));
-
-            const subdivOpts = [];
-            availDivs.forEach(d => {
-                if (filterState.divisions.length > 0 && !filterState.divisions.includes(d.division)) return;
-                if (Array.isArray(d.subdivDetails) && d.subdivDetails.length > 0) {
-                    d.subdivDetails.forEach(sd => {
-                        subdivOpts.push({ value: sd.subdiv, label: sd.subdiv, count: sd.count, division: d.division, circle: d.circle });
-                    });
-                } else if (Array.isArray(d.subdivs) && d.subdivs.length > 0) {
-                    const perSubdiv = Math.max(1, Math.round(d.count / d.subdivs.length));
-                    d.subdivs.forEach(sdName => {
-                        subdivOpts.push({ value: sdName, label: sdName, count: perSubdiv, division: d.division, circle: d.circle });
-                    });
-                }
-            });
-
-            return { circleOpts, divOpts, subdivOpts };
+            return {
+                circleOpts: getDynamicDimensionOptions('circle'),
+                divOpts: getDynamicDimensionOptions('division'),
+                subdivOpts: getDynamicDimensionOptions('subdiv')
+            };
         }
 
         function renderJurisdictionMenuOptions(level) {
-            const { circleOpts, divOpts, subdivOpts } = getJurisdictionOptionArrays();
-
             if (level === 'circle') {
                 renderCheckboxOptionsList(
                     document.getElementById('circle-filter-options'),
-                    circleOpts,
+                    getDynamicDimensionOptions('circle'),
                     filterState.circles,
                     val => toggleCircleMultiValue(val),
                     () => clearJurisdictionLevel('circle'),
@@ -1636,7 +1984,7 @@
                 const q = document.getElementById('division-filter-search')?.value || '';
                 renderCheckboxOptionsList(
                     document.getElementById('division-filter-options'),
-                    divOpts,
+                    getDynamicDimensionOptions('division'),
                     filterState.divisions,
                     val => toggleDivisionMultiValue(val),
                     () => clearJurisdictionLevel('division'),
@@ -1646,7 +1994,7 @@
                 const q = document.getElementById('subdiv-filter-search')?.value || '';
                 renderCheckboxOptionsList(
                     document.getElementById('subdiv-filter-options'),
-                    subdivOpts,
+                    getDynamicDimensionOptions('subdiv'),
                     filterState.subdivs,
                     val => toggleSubdivMultiValue(val),
                     () => clearJurisdictionLevel('subdiv'),
@@ -1724,9 +2072,7 @@
         }
 
         function getMultiOptionArray(type) {
-            const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
-            if (type === 'cycle') return rd.cycleOptions || DEFAULT_REPORT_DATA.cycleOptions;
-            return rd.tarrifOptions || DEFAULT_REPORT_DATA.tarrifOptions;
+            return getDynamicDimensionOptions(type);
         }
 
         function getSelectedArrayRef(type) {
@@ -1759,10 +2105,8 @@
             if (idx >= 0) arr.splice(idx, 1);
             else arr.push(valStr);
 
-            const q = document.getElementById(`${type}-multi-search`)?.value || '';
-            renderMultiCheckboxList(type, q);
-            updateAllDropdownLabels();
-            renderCrossFilterChips();
+            // Bi-directionally refresh ALL filter dropdowns & charts immediately
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1776,9 +2120,7 @@
 
             const searchInput = document.getElementById(`${type}-multi-search`);
             if (searchInput) searchInput.value = '';
-            renderMultiCheckboxList(type, '');
-            updateAllDropdownLabels();
-            renderCrossFilterChips();
+            populateAllFilterControls();
             renderDashboard();
         }
 
@@ -1917,14 +2259,12 @@
                         return;
                     } else if (ch.key === 'cycle_val') {
                         toggleMultiOptionValue('cycle', ch.val);
-                        renderMultiCheckboxList('cycle', document.getElementById('cycle-multi-search')?.value || '');
                         return;
                     } else if (ch.key === 'load_range') {
                         resetContractLoadRange();
                         return;
                     } else if (ch.key === 'tarrif_val') {
                         toggleMultiOptionValue('tarrif', ch.val);
-                        renderMultiCheckboxList('tarrif', document.getElementById('tarrif-multi-search')?.value || '');
                         return;
                     } else if (ch.key === 'period_range') {
                         resetPeriodRange();
@@ -2247,7 +2587,7 @@
 
         function getSlicedReportData() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
-            const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
+            const sheetRows = getRawSheetRows();
 
             if (sheetRows.length > 0) {
                 const hasAnyFilter = filterState.circles.length > 0 || filterState.divisions.length > 0 ||
@@ -2256,24 +2596,7 @@
                     isPeriodRangeActive() || filterState.month !== 'ALL' || filterState.streak !== 'ALL';
 
                 if (hasAnyFilter) {
-                    const monthObj = rd.monthlyBegan.find(m => m.month === filterState.month);
-                    const streakObj = rd.streaks.find(s => s.label === filterState.streak);
-
-                    const matched = sheetRows.filter(r => {
-                        const c = String(r['CIRCLE_NAME'] || '').trim();
-                        if (!c || c.toUpperCase() === 'GRAND TOTAL') return false;
-                        if (filterState.circles.length > 0 && !filterState.circles.includes(c)) return false;
-                        if (filterState.divisions.length > 0 && !filterState.divisions.includes(String(r['DIVISION_NAME'] || '').trim())) return false;
-                        if (filterState.subdivs.length > 0 && !filterState.subdivs.includes(String(r['SUBDIV_NAME'] || '').trim())) return false;
-                        if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
-                        if (!matchesLoadRange(r['CONTRACT_LOAD'])) return false;
-                        if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
-                        const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
-                        if (isPeriodRangeActive() && (sm < filterState.periodMin || sm > filterState.periodMax)) return false;
-                        if (monthObj && sm !== monthObj.sinceMonths) return false;
-                        if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
-                        return true;
-                    });
+                    const matched = getFilteredRawRowsExcluding(null);
 
                     const exact = deriveReportFromExcelRows(matched) || {
                         ...JSON.parse(JSON.stringify(rd)),
@@ -2283,7 +2606,20 @@
                         divisions: []
                     };
 
-                    exact.circles = rd.circles;
+                    // Also update Circle comparison chart (`exact.circles`) using rows filtered by everything EXCEPT `circle`!
+                    const circleSliceRows = getFilteredRawRowsExcluding('circle');
+                    const cMap = {};
+                    rd.circles.forEach(c => { cMap[c.circle] = { circle: c.circle, faulty: 0, chronic: 0 }; });
+                    circleSliceRows.forEach(r => {
+                        const cName = String(r['CIRCLE_NAME'] || '').trim();
+                        const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+                        if (cMap[cName]) {
+                            cMap[cName].faulty += 1;
+                            if (sm >= 12) cMap[cName].chronic += 1;
+                        }
+                    });
+                    exact.circles = Object.values(cMap);
+
                     if (filterState.divisions.length > 0) {
                         exact.geoChartTitle = `Faulty meters by subdivision (${filterState.divisions.join(', ')})`;
                         const subItems = [];
@@ -2404,7 +2740,6 @@
                 monthlySeries[monthlySeries.length - 1].count = Math.max(0, monthlySeries[monthlySeries.length - 1].count + (baseFaulty - currentSum));
             }
 
-            // Apply Period (Since Month Min - Max) range first
             if (isPeriodRangeActive()) {
                 monthlySeries = monthlySeries.map(m => ({
                     ...m,
@@ -2458,11 +2793,11 @@
                 count: Math.round(g.count * crossFactor)
             }));
 
-            const periodRatio = computePeriodRatioFactor(rd);
+            const circleSliceFactor = computeFallbackSliceFactorExcluding('circle');
             const scaledCircles = rd.circles.map(c => ({
                 circle: c.circle,
-                faulty: Math.round(c.faulty * multiFactor * periodRatio),
-                chronic: (isPeriodRangeActive() && filterState.periodMax < 12) ? 0 : Math.round(c.chronic * multiFactor)
+                faulty: Math.round(c.faulty * circleSliceFactor),
+                chronic: (isPeriodRangeActive() && filterState.periodMax < 12) ? 0 : Math.round(c.chronic * circleSliceFactor)
             }));
 
             return {
@@ -2561,7 +2896,7 @@
 
             const topGeo = [...(data.geoItems || [])].sort((a, b) => b.count - a.count)[0];
             const geoLine = scopeText === 'All UGVCL'
-                ? `<strong class="text-slate-900 dark:text-white">Circles:</strong> ${topCircle.circle} carries the largest backlog (${((topCircle.faulty / total) * 100).toFixed(1)}% of faulty meters); ${highestChronicCircle.circle} has the highest chronic share (${((highestChronicCircle.chronic / highestChronicCircle.faulty) * 100).toFixed(1)}% faulty 12+ months).`
+                ? `<strong class="text-slate-900 dark:text-white">Circles:</strong> ${topCircle.circle} carries the largest backlog (${((topCircle.faulty / total) * 100).toFixed(1)}% of faulty meters); ${highestChronicCircle.circle} has the highest chronic share (${((highestChronicCircle.chronic / (highestChronicCircle.faulty || 1)) * 100).toFixed(1)}% faulty 12+ months).`
                 : `<strong class="text-slate-900 dark:text-white">Top Area in Selection:</strong> ${topGeo ? `${topGeo.label} leads with ${topGeo.count.toLocaleString()} faulty meters (${((topGeo.count / total) * 100).toFixed(1)}% of selected backlog)` : scopeText} across ${k.subdivisionsAffected} subdivision(s).`;
 
             document.getElementById('key-takeaways-body').innerHTML = `
@@ -2575,7 +2910,34 @@
         // --- DRILL-DOWN SUMMARY TABLE & CONSUMER-WISE RECORDS ---
         function buildSummaryTableRows() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
+            const sheetRows = getRawSheetRows();
             const totalBacklog = (getSlicedReportData().kpis.faultyMeters) || 1;
+
+            if (sheetRows.length > 0) {
+                const matched = getFilteredRawRowsExcluding(null);
+                const subMap = {};
+                matched.forEach(r => {
+                    const circle = String(r['CIRCLE_NAME'] || '').trim();
+                    const division = String(r['DIVISION_NAME'] || '').trim();
+                    const subdiv = String(r['SUBDIV_NAME'] || '').trim();
+                    const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
+                    const key = `${circle}||${division}||${subdiv}`;
+                    if (!subMap[key]) {
+                        subMap[key] = { circle, division, subdiv, faulty: 0, newMonth: 0, chronic: 0 };
+                    }
+                    subMap[key].faulty += 1;
+                    if (sm === 1) subMap[key].newMonth += 1;
+                    if (sm >= 12) subMap[key].chronic += 1;
+                });
+                return Object.values(subMap)
+                    .map(r => ({
+                        ...r,
+                        chronicPct: r.faulty > 0 ? ((r.chronic / r.faulty) * 100).toFixed(1) + '%' : '0.0%',
+                        sharePct: ((r.faulty / totalBacklog) * 100).toFixed(2) + '%'
+                    }))
+                    .sort((a, b) => b.faulty - a.faulty);
+            }
+
             const newRatio = rd.kpis.newThisMonth / (rd.kpis.faultyMeters || 1);
             const multiFactor = computeMultiFieldFactor(rd) * computePeriodRatioFactor(rd);
 
@@ -2633,38 +2995,22 @@
 
         function buildConsumerDrilldownRecords() {
             const rd = workbookState.reportData || DEFAULT_REPORT_DATA;
-            const sheetRows = (workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || [];
+            const sheetRows = getRawSheetRows();
             const monthObj = rd.monthlyBegan.find(m => m.month === filterState.month);
             const streakObj = rd.streaks.find(s => s.label === filterState.streak);
 
             if (sheetRows.length > 0) {
-                return sheetRows
-                    .filter(r => {
-                        const c = String(r['CIRCLE_NAME'] || '').trim();
-                        if (!c || c.toUpperCase() === 'GRAND TOTAL') return false;
-                        if (filterState.circles.length > 0 && !filterState.circles.includes(c)) return false;
-                        if (filterState.divisions.length > 0 && !filterState.divisions.includes(String(r['DIVISION_NAME'] || '').trim())) return false;
-                        if (filterState.subdivs.length > 0 && !filterState.subdivs.includes(String(r['SUBDIV_NAME'] || '').trim())) return false;
-                        if (filterState.cycles.length > 0 && !filterState.cycles.includes(String(r['CYCLE'] ?? '').trim())) return false;
-                        if (!matchesLoadRange(r['CONTRACT_LOAD'])) return false;
-                        if (filterState.tarrifs.length > 0 && !filterState.tarrifs.includes(String(r['TARRIF'] ?? r['TARIFF'] ?? '').trim())) return false;
-                        const sm = Math.max(1, Math.min(25, Math.round(parseFloat(r['Since Month']) || 1)));
-                        if (isPeriodRangeActive() && (sm < filterState.periodMin || sm > filterState.periodMax)) return false;
-                        if (monthObj && sm !== monthObj.sinceMonths) return false;
-                        if (streakObj && (sm < streakObj.minM || sm > streakObj.maxM)) return false;
-                        return true;
-                    })
-                    .map(r => ({
-                        CIRCLE_NAME: String(r['CIRCLE_NAME'] ?? '').trim(),
-                        DIVISION_NAME: String(r['DIVISION_NAME'] ?? '').trim(),
-                        SUBDIV_NAME: String(r['SUBDIV_NAME'] ?? '').trim(),
-                        CONSUMER_NO: String(r['CONSUMER_NO'] ?? '—').trim(),
-                        CONSUMER_NAME: String(r['CONSUMER_NAME'] ?? '—').trim(),
-                        TARRIF: String(r['TARRIF'] ?? r['TARIFF'] ?? '—').trim(),
-                        CYCLE: String(r['CYCLE'] ?? '—').trim(),
-                        CONTRACT_LOAD: String(r['CONTRACT_LOAD'] ?? '—').trim(),
-                        'Since Month': String(r['Since Month'] ?? '1').trim()
-                    }));
+                return getFilteredRawRowsExcluding(null).map(r => ({
+                    CIRCLE_NAME: String(r['CIRCLE_NAME'] ?? '').trim(),
+                    DIVISION_NAME: String(r['DIVISION_NAME'] ?? '').trim(),
+                    SUBDIV_NAME: String(r['SUBDIV_NAME'] ?? '').trim(),
+                    CONSUMER_NO: String(r['CONSUMER_NO'] ?? '—').trim(),
+                    CONSUMER_NAME: String(r['CONSUMER_NAME'] ?? '—').trim(),
+                    TARRIF: String(r['TARRIF'] ?? r['TARIFF'] ?? '—').trim(),
+                    CYCLE: String(r['CYCLE'] ?? '—').trim(),
+                    CONTRACT_LOAD: String(r['CONTRACT_LOAD'] ?? '—').trim(),
+                    'Since Month': String(r['Since Month'] ?? '1').trim()
+                }));
             }
 
             const matchingEmbedded = EMBEDDED_SAMPLE_RECORDS.filter(r => {
@@ -2785,7 +3131,7 @@
                 currentExportRows = filteredConsumers;
                 currentExportType = 'consumer';
 
-                const hasRawSheet = ((workbookState.sheets && workbookState.sheets[workbookState.activeSheet]) || []).length > 0;
+                const hasRawSheet = getRawSheetRows().length > 0;
                 document.getElementById('summary-table-title').textContent = `Consumer-Wise Faulty Meter Records (${scopeText})`;
                 document.getElementById('summary-table-subtitle').textContent = hasRawSheet
                     ? `Showing ${filteredConsumers.length.toLocaleString()} consumer records from loaded workbook`
@@ -3304,7 +3650,7 @@
                 a.download = 'index.html';
                 a.click();
                 URL.revokeObjectURL(url);
-                showToast('Downloaded lightweight index.html (~58 KB)! Upload to GitHub.');
+                showToast('Downloaded lightweight index.html (~60 KB)! Upload to GitHub.');
             } catch (err) {
                 console.error(err);
                 showToast('Error saving index.html');
