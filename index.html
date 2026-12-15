@@ -601,13 +601,33 @@
             </header>
 
             <!-- CHART 1: Full-Width Bar Chart — Faulty Meters Monthwise -->
-            <section id="trends-section" class="relative bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 mb-6" style="z-index: 1;">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <section id="trends-section" class="relative bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800 mb-6" style="z-index: 25;">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
                         <h3 class="text-base font-bold text-slate-800 dark:text-slate-100" id="chart-1-title">Faulty Meters Monthwise</h3>
-                        <p class="text-[11px] text-slate-400">Updates automatically with Circle, Division &amp; Subdivision filters • Click any bar to filter by start month</p>
+                        <p class="text-[11px] text-slate-400">Updates automatically with Cycle, Circle, Division &amp; Subdivision filters • Click any bar to filter by month</p>
                     </div>
-                    <span id="chart-1-scope-pill" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 self-start sm:self-auto">Scope: All UGVCL</span>
+                    <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <!-- Inline Cycle Filter inside Faulty Meters Monthwise View -->
+                        <div class="relative" id="monthwise-cycle-wrapper">
+                            <button type="button" id="monthwise-cycle-btn" onclick="toggleMonthwiseCycleMenu(event)" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-700 hover:border-[#162b46] dark:hover:border-indigo-500 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2 transition cursor-pointer">
+                                <i data-lucide="repeat" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+                                <span id="monthwise-cycle-label" class="truncate max-w-[180px]">Cycle: ALL</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="monthwise-cycle-menu" class="hidden absolute right-0 mt-1.5 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-3" style="z-index: 9999;">
+                                <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800">
+                                    <span class="text-[11px] font-bold uppercase text-slate-400">Filter Monthwise by Cycle</span>
+                                    <div class="flex items-center gap-2">
+                                        <button type="button" onclick="selectAllMultiField('cycle')" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">All</button>
+                                        <button type="button" onclick="clearMultiField('cycle')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Clear</button>
+                                    </div>
+                                </div>
+                                <div id="monthwise-cycle-options" class="space-y-1 overflow-y-auto pr-1 tall-filter-list"></div>
+                            </div>
+                        </div>
+                        <span id="chart-1-scope-pill" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300">Scope: All UGVCL</span>
+                    </div>
                 </div>
                 <div class="relative w-full" style="height: 295px;">
                     <canvas id="chart-monthly-began"></canvas>
@@ -1005,6 +1025,11 @@
                         menu.classList.add('hidden');
                     }
                 });
+                const mwWrap = document.getElementById('monthwise-cycle-wrapper');
+                const mwMenu = document.getElementById('monthwise-cycle-menu');
+                if (mwWrap && mwMenu && !mwWrap.contains(e.target)) {
+                    mwMenu.classList.add('hidden');
+                }
             });
 
             setupCustomizeForm();
@@ -2193,6 +2218,22 @@
             return filterState.tarrifs;
         }
 
+        function toggleMonthwiseCycleMenu(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('monthwise-cycle-menu');
+            if (!menu) return;
+            const willOpen = menu.classList.contains('hidden');
+            // Close top filter dropdowns first
+            ['circle-filter-menu', 'division-filter-menu', 'subdiv-filter-menu', 'cycle-multi-menu', 'load-range-menu', 'tarrif-multi-menu', 'period-range-menu'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            menu.classList.toggle('hidden');
+            if (willOpen) {
+                renderMultiCheckboxList('cycle', document.getElementById('cycle-multi-search')?.value || '');
+            }
+        }
+
         function renderMultiCheckboxList(type, searchQuery = '') {
             const container = document.getElementById(`${type}-multi-options`);
             const opts = getMultiOptionArray(type);
@@ -2205,6 +2246,19 @@
                 () => clearMultiField(type),
                 searchQuery
             );
+            if (type === 'cycle') {
+                const mwContainer = document.getElementById('monthwise-cycle-options');
+                if (mwContainer) {
+                    renderCheckboxOptionsList(
+                        mwContainer,
+                        opts,
+                        selected,
+                        valStr => toggleMultiOptionValue('cycle', valStr),
+                        () => clearMultiField('cycle'),
+                        ''
+                    );
+                }
+            }
         }
 
         function filterMultiOptionSearch(type) {
@@ -2278,12 +2332,17 @@
             const isAllC = filterState.cycles.length === 0 || (cTotal > 0 && filterState.cycles.length === cTotal);
             const isAllT = filterState.tarrifs.length === 0 || (tTotal > 0 && filterState.tarrifs.length === tTotal);
 
+            const cycleDisplayStr = isAllC
+                ? 'ALL'
+                : filterState.cycles.length <= 3
+                    ? filterState.cycles.join(', ')
+                    : `${filterState.cycles.length} selected`;
             if (cLabel) {
-                cLabel.textContent = isAllC
-                    ? 'CYCLE: ALL'
-                    : filterState.cycles.length <= 3
-                        ? `CYCLE: ${filterState.cycles.join(', ')}`
-                        : `CYCLE: ${filterState.cycles.length} selected`;
+                cLabel.textContent = `CYCLE: ${cycleDisplayStr}`;
+            }
+            const mwLabel = document.getElementById('monthwise-cycle-label');
+            if (mwLabel) {
+                mwLabel.textContent = `Cycle: ${cycleDisplayStr}`;
             }
             if (tLabel) {
                 tLabel.textContent = isAllT
